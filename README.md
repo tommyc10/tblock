@@ -17,7 +17,7 @@ tblock makes your agent work the way a careful engineer does:
 - **prove it works** in the running app, and show you the evidence
 - **ask first** before anything leaves your machine: a push, a pr, a ticket, a deploy
 
-it started from [pstack](https://github.com/cursor/plugins/tree/main/pstack) and adds a ui focus, model roles, and a guard on outward-facing actions. new here? open [docs/tblock-101.html](docs/tblock-101.html) in a browser for a short interactive tour.
+it started from [pstack](https://github.com/cursor/plugins/tree/main/pstack) and adds a ui focus, model roles, tickets with acceptance criteria, and punch it. new here? open [docs/tblock-101.html](docs/tblock-101.html) in a browser for a short interactive tour.
 
 ## install
 
@@ -65,7 +65,7 @@ tblock-mode sizes the task, says so, and picks the playbook that fits:
 
 say "go deep" or "keep it small" to choose yourself, or "use gpt for code today" to change a role for one session.
 
-tblock works without asking on local, reversible work: reading, editing, builds, tests and local commits. it always stops before pushing, opening or merging a pr, posting, deploying or deleting. `tblock guard on` has the harness itself enforce that.
+tblock works without asking on local, reversible work: reading, editing, builds, tests and local commits. it always stops before pushing, opening or merging a pr, posting, deploying or deleting.
 
 ## presets
 
@@ -115,10 +115,8 @@ tblock ships a small node cli with no dependencies. `/setup-tblock` puts it on y
 | `tblock doctor` | checks the install, roles, copilot agents and git tools |
 | `tblock preset` | lists or switches presets |
 | `tblock roles` | shows or sets each role's model and effort |
-| `tblock guard on` | has the harness ask before a push, pr, ticket or publish |
 | `tblock always-on on` | every new session in this repo starts in tblock-mode, in claude code and copilot |
 | `tblock splash` | the hyperspace jump that plays the first time you run tblock in a terminal, again |
-| `tblock grant` | one yes for a punch-it run: the guard stops asking before this branch's pushes, its mr and its ticket |
 | `tblock notes` | where your team's meeting notes live, so ticket-up can draft tickets from them |
 | `tblock watch` | a live view of your agent sessions and their subagents |
 | `tblock log` | what every session did since yesterday, for a standup |

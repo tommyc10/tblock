@@ -8,7 +8,6 @@ import { homedir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isAlwaysOn, noRepoReason, repoKey, setAlwaysOn } from './always-on.mjs';
-import { addGrant, gitWhere, revokeGrant } from './grant.mjs';
 import { handoff } from './handoff.mjs';
 import { addToPath, binDir, launcherTarget, onPath, refreshLauncher, removeFromPath, shellProfile } from './launcher.mjs';
 import { log } from './log.mjs';
@@ -598,7 +597,6 @@ function doctor() {
         add('FAIL', 'Copilot efforts', error.message);
       }
     }
-    add(file.meta.guard ? 'PASS' : 'SKIP', 'Guard', file.meta.guard ? 'asks before a push, PR, MR, ticket, or publish, and tells each session its roles' : 'off, so pausing before a push rests on the agent alone (run: tblock guard on)');
   }
   if (repoKey(process.cwd())) {
     try {
@@ -661,7 +659,7 @@ function rolesTable(roles) {
 }
 
 function rolesFooter(meta) {
-  const parts = [meta.preset && `preset ${ui.accent(meta.preset)}`, meta.tools.length && `tools ${meta.tools.join(', ')}`, `guard ${meta.guard ? 'on' : 'off'}`].filter(Boolean);
+  const parts = [meta.preset && `preset ${ui.accent(meta.preset)}`, meta.tools.length && `tools ${meta.tools.join(', ')}`].filter(Boolean);
   return ui.dim(`  ${parts.join('  ·  ')}`);
 }
 
@@ -852,22 +850,6 @@ function showPresets() {
   say(ui.hint('tblock preset <name> --effort=+1'), ui.dim('    the same models, every role thinking one step harder (-1 for less)'));
 }
 
-// The guard is two hooks the plugin ships. They stay silent until this switch is on.
-function guard(to) {
-  const file = readRolesFile() || emptyFile();
-  if (to && to !== 'on' && to !== 'off') throw new Error(`guard takes on or off, not "${to}"`);
-  if (!json) process.stdout.write(ui.header('guard'));
-  if (to) {
-    file.meta.guard = to === 'on';
-    writeRolesFile(file, roleSpecs());
-  }
-  if (json) return console.log(JSON.stringify({ guard: file.meta.guard }));
-  say(ui.status(file.meta.guard ? 'PASS' : 'SKIP', 'Guard', file.meta.guard ? 'on' : 'off', 8), '');
-  say(ui.dim('  On, the harness asks you before an agent runs a push, a PR or MR, a ticket, or a publish,'));
-  say(ui.dim('  and each new session starts knowing its roles and what this repo has set up.'), '');
-  say(ui.hint(`tblock guard ${file.meta.guard ? 'off' : 'on'}`), ui.dim('    new sessions pick it up'));
-}
-
 // `tblock always-on on` makes every new session in this repo start in tblock-mode, through the
 // session-start hook. The list lives in ~/.tblock, so the repo itself never changes.
 function alwaysOnCommand(to) {
@@ -884,26 +866,6 @@ function alwaysOnCommand(to) {
   say(ui.dim('  so you never type /tblock-mode. Other repos are unchanged. Copilot runs the hook'));
   say(ui.dim('  only in folders you trust.'), '');
   say(ui.hint(`tblock always-on ${on ? 'off' : 'on'}`), ui.dim('    new sessions pick it up'));
-}
-
-// `tblock grant` is a punch-it run's one yes: with the guard on, running it is an ask, and once approved the
-// guard stops asking before this branch's pushes, its MR, and its ticket. `grant off` ends it early.
-function grantCommand(to, flags) {
-  const here = gitWhere(process.cwd());
-  if (to === 'off') {
-    const n = revokeGrant(homedir(), here);
-    if (json) return console.log(JSON.stringify({ revoked: n }));
-    return say(ui.status(n ? 'PASS' : 'SKIP', 'Grant', n ? `ended for ${here.branch}` : `none for ${here.branch}`, 8), '');
-  }
-  if (to) throw new Error(`grant takes off or nothing, not "${to}"`);
-  const hours = Number(flags.find((f) => f.startsWith('--hours='))?.slice('--hours='.length) || 4);
-  if (!(hours > 0 && hours <= 24)) throw new Error('--hours takes a number from 1 to 24');
-  const g = addGrant(homedir(), here, hours);
-  if (json) return console.log(JSON.stringify(g));
-  say(ui.status('PASS', 'Grant', `${g.branch} until ${g.until.slice(11, 16)} UTC`, 8), '');
-  say(ui.dim('  The guard lets this branch be pushed, its MR opened and babysat, and its ticket created.'));
-  say(ui.dim('  It still asks before a merge, a force-push, another branch, or anything else.'), '');
-  say(ui.hint('tblock grant off'), ui.dim('    ends it early'));
 }
 
 // `tblock notes <path>` records where the meeting notes live, so ticket-up can draft tickets from them.
@@ -949,11 +911,9 @@ function shellCommand(to) {
 const COMMANDS = [
   ['check', [
     ['doctor', 'check the install, roles, Copilot agents, and git tools'],
-    ['guard on', 'have the harness ask before a push, PR, MR, ticket, or publish (guard off undoes it)'],
     ['always-on on', 'start every new session in this repo in tblock-mode, in both harnesses (always-on off undoes it)'],
     ['splash', 'play the hyperspace jump again (it plays once, the first time you run tblock in a terminal)'],
     ['notes <folder>', "record where the team's meeting notes live, for ticket-up (notes shows it, notes off forgets it)"],
-    ['grant', "let a punch-it run push this branch and open its MR without asking again, for 4 hours (--hours, grant off)"],
     ['command on', 'add a `tblock` command to your terminal that follows updates (command off undoes it)'],
   ]],
   ['watch', [
@@ -1092,13 +1052,8 @@ try {
     checkPresetFlags(rest);
     if (!(json && rest.includes('--dry-run'))) process.stdout.write(ui.header(`preset ${sub}`));
     applyPreset(sub, rest);
-  } else if (command === 'guard') {
-    guard(sub);
   } else if (command === 'always-on') {
     alwaysOnCommand(sub);
-  } else if (command === 'grant') {
-    if (!json) process.stdout.write(ui.header('grant'));
-    grantCommand(sub?.startsWith('--') ? undefined : sub, args.slice(1));
   } else if (command === 'notes') {
     if (!json) process.stdout.write(ui.header('notes'));
     notesCommand(sub?.startsWith('--') ? undefined : sub);
@@ -1129,7 +1084,7 @@ try {
   } else if (command === 'handoff') {
     process.stdout.write(handoff({ json, flags: args.slice(1), cwd: process.cwd(), ...homes }));
   } else {
-    const guess = nearest(command, ['help', 'doctor', 'watch', 'roles', 'models', 'tiers', 'preset', 'guard', 'always-on', 'grant', 'notes', 'splash', 'command', 'log', 'handoff', 'usage', 'statusline']);
+    const guess = nearest(command, ['help', 'doctor', 'watch', 'roles', 'models', 'tiers', 'preset', 'always-on', 'notes', 'splash', 'command', 'log', 'handoff', 'usage', 'statusline']);
     throw new Error(`unknown command "${args.join(' ')}".${guess ? ` Did you mean tblock ${guess}?` : ''} Run tblock help to see the commands.`);
   }
 } catch (error) {

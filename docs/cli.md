@@ -48,25 +48,15 @@ presets name tiers (top, strong, fast) per family (claude, gpt, gemini), not mod
 
 lists the copilot models vs code's picker offers your plan, and suggests tiers. needs node 22.5+. with vs code on a remote, pass `--from="<text>"` with the picker list in any shape, or copilot's unknown-model error.
 
-### `tblock guard on`
-
-turns on the guard in the hooks the plugin ships. the harness then asks you before an agent pushes, opens a pr or mr, files a ticket or publishes, so the pause no longer rests on the agent alone. each new session also starts knowing its roles and what the repo has set up. `tblock guard off` undoes it.
-
-works in claude code and in copilot cli, from the same `hooks/hooks.json`. copilot runs a plugin's hooks only in folders you trust, which copilot asks about the first time you open a folder. in `copilot -p`, where no one can answer, a guarded push is refused with the guard's reason.
-
 ### `tblock always-on on`
 
-makes every new claude code or copilot session in this repo start in tblock-mode, so you never type `/tblock-mode`. it works per repo and covers the repo's worktrees. the list of repos lives in `~/.tblock/always-on.json`, so nothing in the repo changes and your team sees nothing. `tblock always-on off` takes the repo back out, and `tblock always-on` shows where it stands. copilot runs the hook only in folders you trust.
+makes every new claude code or copilot session in this repo start in tblock-mode, through the hooks the plugin ships, so you never type `/tblock-mode`. it works per repo and covers the repo's worktrees. the list of repos lives in `~/.tblock/always-on.json`, so nothing in the repo changes and your team sees nothing. `tblock always-on off` takes the repo back out, and `tblock always-on` shows where it stands. copilot runs a plugin's hooks only in folders you trust, which it asks about the first time you open a folder.
 
-without always-on, typing `/tblock-mode`, or another tblock skill that uses the roles such as `/interrogate` or `/swarm`, still gets the roles into the session through the hooks, so it never has to read `~/.tblock`, which copilot refuses when no one can approve the read. with the guard on, an agent asks before it runs `tblock always-on` or `tblock guard off`.
+without always-on, typing `/tblock-mode`, or another tblock skill that uses the roles such as `/interrogate` or `/swarm`, still gets the roles into the session through the hooks, so it never has to read `~/.tblock`, which copilot refuses when no one can approve the read.
 
 ### `tblock splash`
 
 plays the hyperspace jump: stars stretch into streaks, a tunnel, a flash, and the logo drops out of the jump. it plays by itself once, the first time you run any tblock command in a terminal, and never when the output is piped (as agents run it), under ci, or with `--json`. `TBLOCK_NO_SPLASH=1` turns that first run off, and `NO_COLOR` plays it in monochrome. `~/.tblock/splash-seen` records that it played.
-
-### `tblock grant`
-
-a punch-it run's one yes. with the guard on, running it is itself an ask, and approving it lets the current branch be pushed, its mr or pr opened and commented on, and its ticket created, without asking again. it lasts 4 hours (`--hours=1` to `24`), lives in `~/.tblock/grants.json`, and refuses a default branch. it never covers a merge, a force-push, another branch, or a command that changes folder or names another repo. `tblock grant off` ends it early.
 
 ### `tblock notes <folder>`
 
