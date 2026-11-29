@@ -100,7 +100,7 @@ const agentName = (role, index, panel) => `tblock-${role.replace(/ /g, '-')}${pa
 
 // Every role agent carries the delegate's instructions.
 function agentBody() {
-  const shipped = readFileSync(join(PLUGIN, 'com.github.copilot', 'agents', 'delegate.agent.md'), 'utf8');
+  const shipped = readFileSync(join(PLUGIN, 'agents', 'delegate.md'), 'utf8');
   return shipped.replace(/^---\n[\s\S]*?\n---\n/, '');
 }
 
@@ -483,7 +483,7 @@ async function detectTiers() {
 function contentDigest(root) {
   const hash = createHash('sha1');
   const walk = (dir) => readdirSync(dir).sort().flatMap((f) => (statSync(join(dir, f)).isDirectory() ? walk(join(dir, f)) : [join(dir, f)]));
-  for (const part of ['skills', 'agents', 'com.github.copilot', 'hooks', 'bin']) {
+  for (const part of ['skills', 'agents', 'hooks', 'bin']) {
     if (!existsSync(join(root, part))) continue;
     for (const p of walk(join(root, part))) hash.update(relative(root, p).replaceAll('\\', '/')).update(readFileSync(p, 'utf8').replace(/\r\n/g, '\n'));
   }

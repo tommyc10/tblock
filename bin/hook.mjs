@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// tblock's hooks, shipped for both harnesses: hooks/hooks.json for Claude Code and
-// com.github.copilot/hooks/hooks.json for Copilot, which pass the harness as the second argument.
+// tblock's hooks, one hooks/hooks.json for both harnesses. Copilot reads a plugin's root hooks file
+// because plugin.json declares no Agent Plugins $schema, and it sets COPILOT_PLUGIN_ROOT, which is how
+// the hook knows it runs there. A second argument names the harness instead, as the tests do.
 //   hook.mjs session-start <harness>   tells a new session its roles, what the repo has set up, and
 //                                      that tblock-mode is on, when the guard is on or the repo is always-on
 //   hook.mjs prompt <harness>          gives the roles to a prompt that runs a tblock skill by its slash
@@ -116,7 +117,8 @@ export function promptSubmit(input, file, harness, root = PLUGIN) {
 // Matched by name, since a harness may spell this script's path with other slashes or drive-letter case.
 if (basename(process.argv[1] || '') === 'hook.mjs') {
   try {
-    const [event, harness = 'claude-code'] = process.argv.slice(2);
+    const [event, named] = process.argv.slice(2);
+    const harness = named || (process.env.COPILOT_PLUGIN_ROOT ? 'copilot' : 'claude-code');
     if (event === 'session-start') try { refreshLauncher(homedir(), PLUGIN); } catch { /* the roles line still matters */ }
     let file = null;
     try { file = readRoles(homedir()); } catch { /* unreadable roles: always-on and the roles-less line still work */ }

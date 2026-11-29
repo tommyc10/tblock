@@ -101,17 +101,11 @@ export function validate(root) {
       .forEach((r) => errors.push(`skills/setup-tblock/SKILL.md: role \`${r}\` is configured but no skill or agent uses it`));
   }
 
-  const agentNames = (dir, ext) => list(join(root, dir), (f) => f.endsWith(ext)).map((f) => basename(f, ext));
-  for (const name of [...new Set([...agentNames('agents', '.md'), ...agentNames('com.github.copilot/agents', '.agent.md')])].sort()) {
-    const claude = read(join(root, 'agents', `${name}.md`));
-    const copilot = read(join(root, 'com.github.copilot/agents', `${name}.agent.md`));
-    if (!claude || !copilot) { errors.push(`agent ${name}: needs both agents/${name}.md (Claude Code) and com.github.copilot/agents/${name}.agent.md (Copilot)`); continue; }
-    const a = parseFrontmatter(claude);
-    const b = parseFrontmatter(copilot);
-    if (!a || !b) errors.push(`agent ${name}: missing YAML frontmatter`);
-    else if (a.body !== b.body || a.data.name !== b.data.name || a.data.description !== b.data.description) {
-      errors.push(`agent ${name}: Claude Code and Copilot copies differ in name, description, or body`);
-    }
+  // A $schema makes Copilot read agents and hooks only from com.github.copilot/, so it would ignore
+  // the agents/ and hooks/ that Claude Code and Copilot share.
+  if ('$schema' in (JSON.parse(read(join(root, 'plugin.json')) || '{}'))) errors.push('plugin.json: drop "$schema"; with it Copilot ignores agents/ and hooks/');
+  for (const file of list(join(root, 'agents'), (f) => f.endsWith('.md'))) {
+    if (!parseFrontmatter(read(file))) errors.push(`agent ${basename(file, '.md')}: missing YAML frontmatter`);
   }
 
   if (existsSync(join(root, 'skills/tblock-mode/delegate.md'))) {

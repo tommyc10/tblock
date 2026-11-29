@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Builds the delegate agent for both harnesses from skills/tblock-mode/delegate.md, so the agent
+// Builds the delegate agent, which both harnesses read from agents/, from skills/tblock-mode/delegate.md, so the agent
 // starts with its brief already in its instructions and never has to find and read a file first.
 // Run after editing delegate.md; the validator fails when the agent files are out of date.
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -24,7 +24,7 @@ export function delegateAgents(root) {
     .replace(/^(# tblock delegate\n\n[^\n]+\n)/, `$1\n${WHERE}\n`);
   if (/\]\((?!https?:)/.test(body)) throw new Error('skills/tblock-mode/delegate.md has a local link build-agents.mjs does not rewrite');
   const text = `${FRONTMATTER}\n${body.trimEnd()}\n\n<!-- Built from skills/tblock-mode/delegate.md by scripts/build-agents.mjs. Edit that file, then rebuild. -->\n`;
-  return { 'agents/delegate.md': text, 'com.github.copilot/agents/delegate.agent.md': text };
+  return { 'agents/delegate.md': text };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
