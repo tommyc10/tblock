@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, wri
 import { homedir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { isAlwaysOn, repoKey, setAlwaysOn } from './always-on.mjs';
+import { isAlwaysOn, noRepoReason, repoKey, setAlwaysOn } from './always-on.mjs';
 import { addGrant, gitWhere, revokeGrant } from './grant.mjs';
 import { handoff } from './handoff.mjs';
 import { addToPath, binDir, launcherTarget, onPath, refreshLauncher, removeFromPath, shellProfile } from './launcher.mjs';
@@ -600,7 +600,14 @@ function doctor() {
     }
     add(file.meta.guard ? 'PASS' : 'SKIP', 'Guard', file.meta.guard ? 'asks before a push, PR, MR, ticket, or publish, and tells each session its roles' : 'off, so pausing before a push rests on the agent alone (run: tblock guard on)');
   }
-  if (repoKey(process.cwd())) add(isAlwaysOn(homedir(), process.cwd()) ? 'PASS' : 'SKIP', 'Always-on', isAlwaysOn(homedir(), process.cwd()) ? 'new sessions in this repo start in tblock-mode' : 'off for this repo, so you type /tblock-mode (run: tblock always-on on)');
+  if (repoKey(process.cwd())) {
+    try {
+      const on = isAlwaysOn(homedir(), process.cwd());
+      add(on ? 'PASS' : 'SKIP', 'Always-on', on ? 'new sessions in this repo start in tblock-mode' : 'off for this repo, so you type /tblock-mode (run: tblock always-on on)');
+    } catch (error) {
+      add('FAIL', 'Always-on', `${error.message}, so no repo starts in tblock-mode`);
+    }
+  }
 
   const target = launcherTarget(homedir());
   const path = onPath(homedir());
@@ -867,7 +874,7 @@ function alwaysOnCommand(to) {
   if (to && to !== 'on' && to !== 'off') throw new Error(`always-on takes on or off, not "${to}"`);
   const home = homedir();
   const key = repoKey(process.cwd());
-  if (!key) throw new Error('always-on works per repo; run it inside a git repository');
+  if (!key) throw new Error(`always-on works per repo, and git found none here: ${noRepoReason(process.cwd())}`);
   if (!json) process.stdout.write(ui.header('always-on'));
   if (to) setAlwaysOn(home, key, to === 'on');
   const on = isAlwaysOn(home, process.cwd());

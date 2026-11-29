@@ -58,7 +58,7 @@ works in claude code and in copilot cli. copilot reads tblock's hooks from `com.
 
 makes every new claude code or copilot session in this repo start in tblock-mode, so you never type `/tblock-mode`. it works per repo and covers the repo's worktrees. the list of repos lives in `~/.tblock/always-on.json`, so nothing in the repo changes and your team sees nothing. `tblock always-on off` takes the repo back out, and `tblock always-on` shows where it stands. copilot runs the hook only in folders you trust.
 
-without always-on, typing `/tblock-mode` still gets the roles into the session through the hooks, so tblock-mode never has to read `~/.tblock`, which copilot refuses when no one can approve the read.
+without always-on, typing `/tblock-mode`, or another tblock skill that uses the roles such as `/interrogate` or `/swarm`, still gets the roles into the session through the hooks, so it never has to read `~/.tblock`, which copilot refuses when no one can approve the read. with the guard on, an agent asks before it runs `tblock always-on` or `tblock guard off`.
 
 ### `tblock splash`
 
