@@ -177,7 +177,6 @@ routed by [tblock-mode](skills/tblock-mode/SKILL.md).
 
 - **delegate** does one bounded job inside a playbook, such as a code change. it carries a short [brief](skills/tblock-mode/delegate.md), stays inside its files, never pushes, and ends with a fixed report.
 - **threepio** is a grumbling protocol droid that drafts tickets with [ticket-up](skills/ticket-up/SKILL.md) and never posts them: tickets from meeting notes, one for planned work, or the task ticket and follow-ups for finished work.
-- **checker** checks a branch against its ticket, read-only: each acceptance criterion met or missing with its evidence, and each change the ticket didn't ask for.
 
 ## develop
 
