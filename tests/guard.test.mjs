@@ -189,7 +189,7 @@ test('in a several-ticket punch it, each worktree push and MR still asks with th
   const home = mkdtempSync(join(tmpdir(), 'tblock-several-'));
   const here = { repo: '/r', branch: 'main', base: 'main' };
   addGrant(home, { repo: '/r/.tblock/worktrees/12', branch: 'feat/12', base: 'main' }, 4);
-  for (const cmd of ['cd .tblock/worktrees/12 && git push -u origin feat/12', 'gh pr create --head feat/12 --base main --title t --body-file b.md']) {
+  for (const cmd of ['git push -u origin feat/12', 'gh pr create --head feat/12 --base main --title t --body-file b.md']) {
     assert.equal(preTool(bash(cmd), on, home, () => here)?.hookSpecificOutput.permissionDecision, 'ask', cmd);
   }
 });

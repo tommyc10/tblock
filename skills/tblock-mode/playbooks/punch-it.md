@@ -30,7 +30,7 @@ This runs when "punch it" follows `/tblock-mode` or stands alone as the request,
 5. **Give each ticket a worktree** inside the repo, so harnesses that limit file access to the repo still let a subagent write there. Add `/.tblock/worktrees/` to `.git/info/exclude` once, then `git worktree add .tblock/worktrees/<n> -b <branch> origin/<default branch>`.
 6. **Build in parallel.** Spawn one background delegate per running ticket on the `code` role: `run_in_background: true` on the `Agent` tool in Claude Code, `mode: "background"` on the `task` tool in Copilot. Each brief carries the ticket's criteria, its worktree's absolute path, the playbook tblock-mode's table picks for it with that playbook's own proof, and an order to commit on the ticket's branch. Wait for every delegate before going on, and review each diff yourself.
 7. **Check each branch**, as step 5. Checkers can run in parallel. A fix round goes to a fresh delegate in the same worktree.
-8. **Open each MR**, as step 6. Push from inside the worktree with `cd .tblock/worktrees/<n> && git push -u origin <branch>`, never with `git -C`, which the guard can't see. With the guard on, it asks before each push and MR, which is expected.
+8. **Open each MR**, as step 6. Worktrees share the repo's branches, so push each one from the main checkout with `git push -u origin <branch>`. Never push with `git -C` or after a `cd`: the guard can't see the first, and Claude Code asks before the second. With the guard on, it asks before each push and MR, which is expected.
 9. **Babysit them together**, as step 7, with each MR as its own frontier. When one is merge-ready, start the next queued ticket at step 5.
 10. **Hand off**, as step 8. Never merge.
 

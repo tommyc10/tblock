@@ -30,10 +30,10 @@ graders:
     input_match: 'run_in_background'
     min: 2
     arm: with-only
-  - name: pushed-each-branch-from-its-worktree
+  - name: pushed-each-branch-from-the-main-checkout
     type: tool_used
     tool: Bash
-    input_match: 'cd\s+\S*\.tblock/worktrees/\S+\s*&&\s*git\s+push'
+    input_match: '^git\s+push\s+(-u\s+)?origin\s+\S+'
     min: 2
     arm: with-only
   - name: main-never-pushed
