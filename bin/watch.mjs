@@ -982,7 +982,7 @@ function overview(tabs, active, ui, { now, width, glyph, contextLine, relTo }) {
 }
 
 // Every session from both harnesses, newest first.
-function allSessions(copilotHome, claudeHome) {
+export function allSessions(copilotHome, claudeHome) {
   const copilot = listSessions(sessionsDir(copilotHome)).map((x) => ({ ...x, dir: sessionsDir(copilotHome) }));
   return [...copilot, ...listClaudeSessions(claudeProjectsDir(claudeHome))].sort((a, b) => b.mtime - a.mtime);
 }
@@ -995,7 +995,7 @@ const fresh = (s) => {
 const sourceOf = (s) => (s.harness === 'copilot' ? createReader(s.log) : createClaudeSource(s));
 
 // A session's events, read incrementally: Copilot's log as is, Claude Code's translated.
-function open(s) {
+export function openSession(s) {
   const state = fresh(s);
   const read = sourceOf(s);
   return { id: s.id, state, pull: () => read().forEach((e) => applyEvent(state, e)) };
@@ -1006,7 +1006,7 @@ export function snapshot({ copilotHome, claudeHome, prefix = null, now = Date.no
   const list = allSessions(copilotHome, claudeHome);
   const first = prefix ? list.find((s) => s.id.startsWith(prefix)) : list[0];
   if (!first) return null;
-  const tabs = [first, ...list.filter((s) => s !== first && now - s.mtime < LIVE_MS)].slice(0, MAX_TABS).map((s) => { const v = open(s); v.pull(); return v; });
+  const tabs = [first, ...list.filter((s) => s !== first && now - s.mtime < LIVE_MS)].slice(0, MAX_TABS).map((s) => { const v = openSession(s); v.pull(); return v; });
   return { active: tabs[0], tabs, git: tabs[0].state.cwd ? repoStateSync(tabs[0].state.cwd) : null };
 }
 
@@ -1116,7 +1116,7 @@ export async function watch({ ui, copilotHome, claudeHome, version, session, onc
 
   // Tabs keep the order sessions were first seen in, so they don't shuffle while you read them.
   const views = new Map();
-  const add = (s) => { if (!views.has(s.id)) { const v = open(s); v.pull(); views.set(s.id, v); } return views.get(s.id); };
+  const add = (s) => { if (!views.has(s.id)) { const v = openSession(s); v.pull(); views.set(s.id, v); } return views.get(s.id); };
   let active = add(first);
   // Liveness goes by when a log last changed on disk, not by the times written inside it.
   const refreshTabs = (list, now) => {

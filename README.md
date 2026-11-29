@@ -119,6 +119,7 @@ tblock ships a small node cli with no dependencies. `/setup-tblock` puts it on y
 | `tblock splash` | the hyperspace jump that plays the first time you run tblock in a terminal, again |
 | `tblock notes` | where your team's meeting notes live, so ticket-up can draft tickets from them |
 | `tblock watch` | a live view of your agent sessions and their subagents |
+| `tblock dashboard` | a local page with spend, sessions, prs and health, and a live view of each session's agents |
 | `tblock log` | what every session did since yesterday, for a standup |
 | `tblock usage` | tokens and cost per day, project, model or session, with cache hit and subagent share |
 | `tblock statusline on` | this session's tokens and cost, and today's, in claude code's status bar |

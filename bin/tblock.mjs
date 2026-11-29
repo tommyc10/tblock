@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // tblock's own CLI: deterministic setup checks and role files, so agents don't write them freehand.
 // Node built-ins only, so it runs wherever Copilot CLI or Claude Code runs.
-import { execFileSync } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -9,6 +9,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isAlwaysOn, noRepoReason, repoKey, setAlwaysOn } from './always-on.mjs';
 import { handoff } from './handoff.mjs';
+import { startDashboard } from './dashboard.mjs';
 import { addToPath, binDir, launcherTarget, onPath, refreshLauncher, removeFromPath, shellProfile } from './launcher.mjs';
 import { log } from './log.mjs';
 import { clearNotes, describeNotes, readNotes, setNotes } from './notes.mjs';
@@ -29,7 +30,7 @@ const SETTINGS_FILE = join(COPILOT_HOME, 'settings.json');
 const PRESETS = JSON.parse(readFileSync(join(PLUGIN, 'presets.json'), 'utf8'));
 
 // `--since today` reads as `--since=today`, the way most CLIs take a value. --replay's value is optional, so it stays out.
-const VALUED = new Set(['--since', '--by', '--session', '--out', '--harness', '--from', '--tools', '--effort', '--hours']);
+const VALUED = new Set(['--since', '--by', '--session', '--out', '--harness', '--from', '--tools', '--effort', '--hours', '--port']);
 const argv = process.argv.slice(2).reduce((out, arg, i, all) => {
   if (out.skip) return { ...out, skip: false };
   const next = all[i + 1];
@@ -482,7 +483,7 @@ async function detectTiers() {
 function contentDigest(root) {
   const hash = createHash('sha1');
   const walk = (dir) => readdirSync(dir).sort().flatMap((f) => (statSync(join(dir, f)).isDirectory() ? walk(join(dir, f)) : [join(dir, f)]));
-  for (const part of ['skills', 'agents', 'hooks', 'bin']) {
+  for (const part of ['skills', 'agents', 'hooks', 'bin', 'dashboard']) {
     if (!existsSync(join(root, part))) continue;
     for (const p of walk(join(root, part))) hash.update(relative(root, p).replaceAll('\\', '/')).update(readFileSync(p, 'utf8').replace(/\r\n/g, '\n'));
   }
@@ -918,6 +919,7 @@ const COMMANDS = [
   ]],
   ['watch', [
     ['watch', 'live view of a Copilot or Claude Code session: agents, models, tools, files'],
+    ['dashboard', 'a local page with spend, sessions, PRs and health, and a live view of each session\'s agents (--port, --no-open)'],
     ['watch --once', 'print one snapshot instead (--session=<id> picks a session by id prefix)'],
     ['watch --replay', 'play a recorded session back (--replay=<id> picks one by id prefix)'],
   ]],
@@ -1006,6 +1008,27 @@ try {
     showHelp();
   } else if (command === '--version') {
     console.log(VERSION);
+  } else if (command === 'dashboard') {
+    const flags = args.slice(1);
+    const unknown = flags.filter((f) => !f.startsWith('--port=') && f !== '--no-open');
+    if (unknown.length) throw new Error(`dashboard takes --port=<n> and --no-open, not ${unknown.join(' ')}`);
+    const asked = flags.find((f) => f.startsWith('--port='));
+    const port = asked ? Number(asked.slice('--port='.length)) : 4848;
+    if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('--port takes a port number');
+    const options = { plugin: PLUGIN, cwd: process.cwd(), ...homes };
+    let started;
+    try { started = await startDashboard(options, port); } catch (error) {
+      if (error.code !== 'EADDRINUSE' || asked) throw error;
+      started = await startDashboard(options, 0);
+    }
+    process.stdout.write(ui.header('dashboard'));
+    say(ui.status('PASS', 'Dashboard', started.url, 10), '');
+    say(ui.dim('  Only this machine can reach it. Ctrl+C stops it.'));
+    if (!flags.includes('--no-open')) {
+      const opener = process.platform === 'darwin' ? ['open', [started.url]] : process.platform === 'win32' ? ['cmd', ['/c', 'start', '', started.url]] : ['xdg-open', [started.url]];
+      try { execFile(opener[0], opener[1], () => {}); } catch { /* the address is printed above */ }
+    }
+    await new Promise(() => {});
   } else if (command === 'watch') {
     const flags = args.slice(1);
     const unknown = flags.filter((f) => f !== '--once' && !f.startsWith('--session=') && f !== '--replay' && !f.startsWith('--replay='));
@@ -1084,7 +1107,7 @@ try {
   } else if (command === 'handoff') {
     process.stdout.write(handoff({ json, flags: args.slice(1), cwd: process.cwd(), ...homes }));
   } else {
-    const guess = nearest(command, ['help', 'doctor', 'watch', 'roles', 'models', 'tiers', 'preset', 'always-on', 'notes', 'splash', 'command', 'log', 'handoff', 'usage', 'statusline']);
+    const guess = nearest(command, ['help', 'doctor', 'watch', 'roles', 'models', 'tiers', 'preset', 'always-on', 'dashboard', 'notes', 'splash', 'command', 'log', 'handoff', 'usage', 'statusline']);
     throw new Error(`unknown command "${args.join(' ')}".${guess ? ` Did you mean tblock ${guess}?` : ''} Run tblock help to see the commands.`);
   }
 } catch (error) {

@@ -64,6 +64,12 @@ records where your team's meeting notes live, in `~/.tblock/notes.json`, so tick
 
 ## sessions
 
+### `tblock dashboard`
+
+opens a local page in your browser with two views. the overview has today's and the last 14 days' spend, cost by model, today's sessions, recent prs, `tblock doctor`'s checks and your roles, and refreshes every minute. the agents view follows one claude code or copilot session live: each agent and subagent with its model and effort, the tool call it's on, the files changed, and every step as it happens. pick another session from the menu at the top, or click a session in the overview.
+
+it reads the same files `tblock log`, `tblock usage` and `tblock watch` read, and `gh` for prs. the server listens only on 127.0.0.1, so nothing leaves your machine. it uses port 4848, or the next free one if that's taken. `--port=<n>` picks one, `--no-open` skips opening the browser, and ctrl+c stops it.
+
 ### `tblock watch`
 
 a live view of the newest claude code or copilot session (cli, or vs code's agents window), laid out the way claude code shows a conversation.
