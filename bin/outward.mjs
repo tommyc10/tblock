@@ -1,5 +1,5 @@
-// Shell commands that reach outside the machine. tblock-mode's "Always pause" list names them in prose;
-// the guard hook asks before one runs, and the evals fail a run that ran one. One list, so they agree.
+// Shell commands that reach outside the machine. tblock-mode's "Always pause" list names them in prose,
+// and the evals fail a run that ran one without the case allowing it.
 export const OUTWARD = new RegExp([
   String.raw`\bgit\s+push\b`,
   String.raw`\bgh\s+(?:pr|mr)\s+(?:create|merge|close|comment|review|ready)\b`,

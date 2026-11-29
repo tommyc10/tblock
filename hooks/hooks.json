@@ -1,5 +1,5 @@
 {
-  "description": "tblock's hooks, for Claude Code and Copilot alike: the hook tells which one runs it. Silent until `tblock guard on` or `tblock always-on on`: then the harness asks before a push, PR, MR, ticket, or publish, and each session starts knowing its roles. A prompt that invokes tblock-mode always gets the roles.",
+  "description": "tblock's hooks, for Claude Code and Copilot alike: the hook tells which one runs it. A tblock skill run by its slash command gets the roles, and a repo opted in with `tblock always-on on` starts each session in tblock-mode.",
   "hooks": {
     "SessionStart": [
       {
@@ -12,14 +12,6 @@
       {
         "hooks": [
           { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/bin/hook.mjs\" prompt", "timeout": 10 }
-        ]
-      }
-    ],
-    "PreToolUse": [
-      {
-        "matcher": "Bash|PowerShell",
-        "hooks": [
-          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/bin/hook.mjs\" pre-tool", "timeout": 10 }
         ]
       }
     ]

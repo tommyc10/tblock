@@ -7,7 +7,7 @@ export const HARNESSES = ['claude-code', 'copilot'];
 export const HARNESS_NAME = { 'claude-code': 'Claude Code', copilot: 'Copilot' };
 export const rolesPath = (home) => join(home, '.tblock', 'roles.md');
 
-export const emptyFile = () => ({ meta: { tools: [], preset: null, guard: false, names: {} }, harnesses: {} });
+export const emptyFile = () => ({ meta: { tools: [], preset: null, names: {} }, harnesses: {} });
 export const section = (file, harness) => (file.harnesses[harness] ||= { tiers: {}, roles: {} });
 
 // One entry is "model" or "model @ effort".
@@ -40,7 +40,7 @@ export function parseRoles(text, efforts = []) {
       const list = value.split(',').map((t) => t.trim()).filter(Boolean);
       if (key === 'harness') legacy.harness = value.trim();
       else if (key === 'preset') file.meta.preset = value.trim();
-      else if (key === 'guard') file.meta.guard = value.trim() === 'on';
+      else if (key === 'guard') { /* the guard was removed in 0.25; an old file's line is ignored and dropped on the next write */ }
       else if (key === 'tiers') (current || legacy).tiers = pairs(list);
       else if (key === 'model names') file.meta.names = pairs(list);
       else file.meta.tools = list;
@@ -66,10 +66,9 @@ export function parseRoles(text, efforts = []) {
 
 export function formatRoles(file, specs) {
   const lines = ['# tblock roles. One section per harness; one line per role, as "model" or "model @ effort". Delete a line to use the session model.'];
-  const { tools, preset, guard, names } = file.meta;
+  const { tools, preset, names } = file.meta;
   if (tools.length) lines.push(`# git host tools: ${tools.join(', ')}`);
   if (preset) lines.push(`# preset: ${preset}`);
-  if (guard) lines.push('# guard: on');
   const named = Object.entries(names || {});
   if (named.length) lines.push(`# model names: ${named.map(([k, v]) => `${k}=${v}`).join(', ')}`);
   for (const harness of HARNESSES) {

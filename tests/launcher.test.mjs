@@ -72,11 +72,11 @@ test('the profile follows the shell', () => {
   assert.equal(shellProfile(home, {}, 'win32'), null);
 });
 
-test('session start points the launcher at this install even with the guard off', () => {
+test('session start points the launcher at this install even when it says nothing', () => {
   const home = temp();
   const r = spawnSync(process.execPath, [join(BIN, 'hook.mjs'), 'session-start', 'claude-code'], { env: { HOME: home, USERPROFILE: home, PATH: '' }, input: '{}', encoding: 'utf8' });
   assert.equal(r.status, 0);
-  assert.equal(r.stdout, '', 'the guard is off, so the session hears nothing');
+  assert.equal(r.stdout, '', 'no always-on repo, so the session hears nothing');
   assert.equal(launcherTarget(home), join(BIN, '..'));
   assert.ok(existsSync(join(home, '.tblock', 'bin', 'tblock')));
 });
