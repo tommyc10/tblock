@@ -110,7 +110,6 @@ The CLI rewrites the whole of `~/.tblock/roles.md` on every `preset` and `roles 
 
 ```
 # preset: balanced
-# guard: on
 
 ## claude-code
 # tiers: claude-top=opus, claude-strong=sonnet, claude-fast=haiku
@@ -122,12 +121,9 @@ reviewers: sonnet @ high, opus @ high
 
 Follow your harness file's step 6.
 
-### 7. Offer the guard and the `tblock` command
+### 7. Offer the `tblock` command
 
-Ask both in one `AskUserQuestion` call, as two questions, and leave out any that is already done:
-
-- **Guard**, unless the roles file says `# guard: on`: "Want the harness itself to ask you before an agent pushes, opens or merges a PR or MR, files a ticket, or publishes?" Offer `Turn the guard on` and `Leave it off`. On yes, run `node <tblock>/bin/tblock.mjs guard on`, and say that it is tested in Claude Code and `tblock guard off` undoes it.
-- **Command**, unless `node <tblock>/bin/tblock.mjs command --json` shows `onPath` set: "Want a `tblock` command in your terminal? It adds `~/.tblock/bin` to your PATH." Offer `Add the tblock command` (recommended) and `Not now`. On yes, run `node <tblock>/bin/tblock.mjs command on` and say which file it changed and that a new terminal picks it up. It follows updates by itself, and `tblock command off` undoes it.
+Unless `node <tblock>/bin/tblock.mjs command --json` shows `onPath` set, ask with `AskUserQuestion`: "Want a `tblock` command in your terminal? It adds `~/.tblock/bin` to your PATH." Offer `Add the tblock command` (recommended) and `Not now`. On yes, run `node <tblock>/bin/tblock.mjs command on` and say which file it changed and that a new terminal picks it up. It follows updates by itself, and `tblock command off` undoes it.
 
 ### 8. Confirm
 

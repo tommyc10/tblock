@@ -34,7 +34,7 @@ These hold at every size.
 
 **Just do it.** Reversible, local work proceeds without asking: reading, editing, running builds, tests, and the app, local commits on a branch, and the subagents a tblock skill or playbook calls for.
 
-**Always pause** for anything outward-facing or hard to undo: pushing, opening, approving, or merging a PR or MR, posting to chat, tickets, or review threads, deploying, changing shared config or CI, deleting data, files, or branches, force-pushing, and anything that touches production or customer data. Name the action and wait for a clear yes. A yes covers that action, not the next one. With tblock's guard on, the harness also asks the user before a push, an MR or PR, a ticket, or a publish. Its prompt is the yes for that one command, so still name the action and why before you run it.
+**Always pause** for anything outward-facing or hard to undo: pushing, opening, approving, or merging a PR or MR, posting to chat, tickets, or review threads, deploying, changing shared config or CI, deleting data, files, or branches, force-pushing, and anything that touches production or customer data. Name the action and wait for a clear yes. A yes covers that action, not the next one.
 
 **Session overrides.** "Don't stop", "going to bed", "run until done", or "be fully autonomous" → keep going on reversible work without check-ins. The Always pause list still needs the user, unless they named that exact action in the override.
 
