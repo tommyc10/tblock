@@ -1,0 +1,27 @@
+{
+  "description": "tblock's hooks for Copilot, which reads a plugin's hooks only from this file and runs them only in folders you trust. Same hooks as hooks/hooks.json, with the harness named copilot.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          { "type": "command", "command": "node \"${COPILOT_PLUGIN_ROOT}/bin/hook.mjs\" session-start copilot", "timeout": 10 }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          { "type": "command", "command": "node \"${COPILOT_PLUGIN_ROOT}/bin/hook.mjs\" prompt copilot", "timeout": 10 }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          { "type": "command", "command": "node \"${COPILOT_PLUGIN_ROOT}/bin/hook.mjs\" pre-tool copilot", "timeout": 10 }
+        ]
+      }
+    ]
+  }
+}
