@@ -156,12 +156,17 @@ test('an unreadable roles file still lets always-on start the mode', { skip: pro
   assert.match(text, /no roles for this harness/);
 });
 
-test('the Copilot hooks file runs the same hooks as Claude Code\'s, named for Copilot', () => {
+test('one hooks file serves both harnesses: the hook knows Copilot by the plugin root it sets', () => {
   const root = join(BIN, '..');
-  const claude = JSON.parse(readFileSync(join(root, 'hooks', 'hooks.json'), 'utf8'));
-  const copilot = JSON.parse(readFileSync(join(root, 'com.github.copilot', 'hooks', 'hooks.json'), 'utf8'));
-  const asCopilot = JSON.stringify(claude.hooks).replaceAll('${CLAUDE_PLUGIN_ROOT}', '${COPILOT_PLUGIN_ROOT}').replaceAll(' claude-code"', ' copilot"');
-  assert.equal(JSON.stringify(copilot.hooks), asCopilot);
+  const hooks = JSON.stringify(JSON.parse(readFileSync(join(root, 'hooks', 'hooks.json'), 'utf8')).hooks);
+  assert.doesNotMatch(hooks, /claude-code|copilot"/, 'no harness is named in the hooks file');
+  assert.equal('$schema' in JSON.parse(readFileSync(join(root, 'plugin.json'), 'utf8')), false, 'a $schema would make Copilot skip hooks/ and agents/');
+  const home = mkdtempSync(join(tmpdir(), 'tblock-onefile-'));
+  mkdirSync(join(home, '.tblock'));
+  writeFileSync(join(home, '.tblock', 'roles.md'), '## claude-code\ncode: sonnet @ medium\n\n## copilot\ncode: gpt-6-luna @ high\n');
+  const prompt = (extra) => spawnSync(process.execPath, [join(BIN, 'hook.mjs'), 'prompt'], { env: { HOME: home, USERPROFILE: home, PATH: process.env.PATH, ...extra }, input: JSON.stringify({ prompt: '/tblock-mode go', cwd: tmpdir() }), encoding: 'utf8' }).stdout;
+  assert.match(JSON.parse(prompt({ CLAUDE_PLUGIN_ROOT: root })).hookSpecificOutput.additionalContext, /code: sonnet @ medium/, 'Claude Code sets only CLAUDE_PLUGIN_ROOT');
+  assert.match(JSON.parse(prompt({ CLAUDE_PLUGIN_ROOT: root, COPILOT_PLUGIN_ROOT: root })).additionalContext, /code: gpt-6-luna @ high/, 'Copilot sets both');
 });
 
 test('Copilot\'s hook payload reaches the guard and the context hooks end to end', () => {

@@ -1,5 +1,4 @@
 {
-  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "tblock",
   "version": "0.23.0",
   "description": "Rigorous agent workflows for Claude Code and GitHub Copilot. Go deep first, then go fast.",
