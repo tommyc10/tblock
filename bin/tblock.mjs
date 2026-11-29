@@ -492,12 +492,21 @@ function contentDigest(root) {
 const differs = (installPath) => Boolean(installPath) && existsSync(installPath) && resolve(installPath) !== resolve(PLUGIN) && contentDigest(installPath) !== contentDigest(PLUGIN);
 
 // VS Code's Copilot installs plugins on disk without the copilot CLI, so read the folder itself.
+// A marketplace install sits in <market>/tblock, a direct one in _direct/<url-named folder>, so
+// match on the plugin.json name rather than the folder.
 function copilotInstall() {
   const base = join(COPILOT_HOME, 'installed-plugins');
   if (!existsSync(base)) return null;
   for (const market of readdirSync(base)) {
-    const path = join(base, market, 'tblock');
-    try { return { path, version: JSON.parse(readFileSync(join(path, 'plugin.json'), 'utf8')).version }; } catch { /* not this folder */ }
+    let folders = [];
+    try { folders = readdirSync(join(base, market)); } catch { continue; }
+    for (const folder of folders) {
+      const path = join(base, market, folder);
+      try {
+        const manifest = JSON.parse(readFileSync(join(path, 'plugin.json'), 'utf8'));
+        if (manifest.name === 'tblock') return { path, version: manifest.version };
+      } catch { /* not a plugin folder */ }
+    }
   }
   return null;
 }
@@ -529,7 +538,8 @@ function doctor() {
   const onDisk = copilotInstall();
   const line = copilot.out?.split('\n').find((l) => /\btblock\b/.test(l));
   const listed = line && line.match(/\d+\.\d+\.\d+/)?.[0];
-  if (listed || onDisk) installCheck(add, 'Copilot', listed || onDisk.version, onDisk?.path);
+  const usedInCopilot = Boolean(listed || onDisk);
+  if (usedInCopilot) installCheck(add, 'Copilot', listed || onDisk.version, onDisk?.path);
   else if (copilot.missing) add('SKIP', 'Copilot', 'copilot CLI not found');
   else if (line) add('WARN', 'Copilot', `tblock is installed, version unreadable: ${line.trim()}`);
   // Only one harness is in use on many machines, so a harness without tblock is not a problem.
@@ -563,6 +573,7 @@ function doctor() {
       }
     }
     if (!sections.includes('claude-code') && usedInClaude) add('WARN', 'Roles', 'no Claude Code section, so its subagents run on the session model (run: tblock preset balanced --harness=claude-code)');
+    if (!sections.includes('copilot') && usedInCopilot) add('WARN', 'Roles', 'no Copilot section, so its subagents run on the session model (run: tblock tiers detect, then tblock preset balanced)');
     const copilotRoles = file.harnesses.copilot?.roles;
     if (copilotRoles) {
       const want = expectedAgents(copilotRoles, specs, file.meta.names);
