@@ -116,7 +116,8 @@ test('always-on starts a session in tblock-mode with its roles, with or without 
 
 test('a tblock skill run by its slash command gets the roles, so it never reads ~/.tblock', () => {
   const plain = parseRoles('## copilot\ncode: gpt-6-luna @ high\n');
-  for (const prompt of ['/tblock-mode fix the flaky test', '  /tblock:tblock-mode punch it #4', '/tblock-mode']) {
+  // The last form is what an interactive Copilot session hands the hook after expanding the command.
+  for (const prompt of ['/tblock-mode fix the flaky test', '  /tblock:tblock-mode punch it #4', '/tblock-mode', 'The user explicitly invoked the "/tblock:tblock-mode" skill. Follow its instructions now.\n\ntell me how alerts work']) {
     const text = promptSubmit({ prompt }, plain, 'copilot').additionalContext;
     assert.match(text, /tblock roles for this harness\. code: gpt-6-luna @ high\./, prompt);
     assert.match(text, /If its instructions are not already in your context, read .*skills\/tblock-mode\/SKILL\.md in full/, 'a harness that does not expand the slash command still loads the mode');
@@ -126,7 +127,7 @@ test('a tblock skill run by its slash command gets the roles, so it never reads 
     assert.match(text, /code: gpt-6-luna @ high/, prompt);
     assert.doesNotMatch(text, /invoked tblock-mode/, prompt);
   }
-  for (const prompt of ['fix the typo in skills/tblock-mode/standard.md', "don't use tblock-mode for this", 'what does tblock-mode do?', '/tblock-mode-lite go', '/bro', '/not-a-skill x']) {
+  for (const prompt of ['quote this: The user explicitly invoked the "/tblock-mode" skill.', 'fix the typo in skills/tblock-mode/standard.md', "don't use tblock-mode for this", 'what does tblock-mode do?', '/tblock-mode-lite go', '/bro', '/not-a-skill x']) {
     assert.equal(promptSubmit({ prompt }, plain, 'copilot'), null, prompt);
   }
   assert.match(promptSubmit({ prompt: '/tblock-mode go' }, both, 'copilot').additionalContext, /gpt-6-luna @ high/, 'still given when the guard came on mid-session');

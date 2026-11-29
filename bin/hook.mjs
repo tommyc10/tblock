@@ -86,15 +86,17 @@ export function sessionStart(input, file, harness, root = PLUGIN, alwaysOn = fal
   return contextOutput(harness, 'SessionStart', lines.join('\n'));
 }
 
-// A prompt that starts with a tblock skill's slash command, as /interrogate or /tblock:interrogate.
+// A prompt that starts with a tblock skill's slash command, as /interrogate or /tblock:interrogate,
+// or the line an interactive Copilot session puts in its place once it has expanded the command.
 const SLASH = /^\s*\/(?:tblock:)?([a-z0-9-]+)(?=\s|$)/i;
+const EXPANDED = /^\s*The user explicitly invoked the "\/(?:tblock:)?([a-z0-9-]+)" skill\./i;
 
 // How a skill says it spawns subagents on tblock's model roles, as interrogate's "the `reviewers` role".
 const USES_ROLES = /\broles file\b|`[a-z ]+` role\b/i;
 
 // The skill a prompt invokes, when it's one of tblock's.
 function invokedSkill(prompt, root) {
-  const name = (prompt || '').match(SLASH)?.[1]?.toLowerCase();
+  const name = ((prompt || '').match(SLASH) || (prompt || '').match(EXPANDED))?.[1]?.toLowerCase();
   return name && existsSync(join(root, 'skills', name, 'SKILL.md')) ? name : null;
 }
 
