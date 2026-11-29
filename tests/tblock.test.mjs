@@ -801,3 +801,28 @@ test('notes refuses a folder that does not exist, and doctor warns when a set fo
   writeFileSync(join(home, '.tblock', 'notes.json'), JSON.stringify({ folder: join(home, 'moved') }));
   assert.equal(find(doctorJson(cli), 'Notes')[0].level, 'WARN');
 });
+
+test('doctor warns when tblock is in Copilot but the roles file has no Copilot section', { skip: process.platform === 'win32' && 'the stub CLIs are POSIX shell scripts' }, () => {
+  const roles = '## claude-code\ncode: sonnet @ medium\n';
+  const withCopilot = sandbox({ copilot: 'echo "Installed plugins:"; echo "  • tblock (v0.0.9)"' });
+  mkdirSync(join(withCopilot.home, '.tblock'));
+  writeFileSync(join(withCopilot.home, '.tblock', 'roles.md'), roles);
+  const warning = find(doctorJson(withCopilot.cli), 'Roles').find((c) => /no Copilot section/.test(c.detail));
+  assert.equal(warning?.level, 'WARN');
+  assert.match(warning.detail, /session model.*tblock tiers detect, then tblock preset balanced/);
+
+  const direct = sandbox();
+  const install = join(direct.home, '.copilot', 'installed-plugins', '_direct', 'https---github-com-someone-tblock-git-1a2b3c4d');
+  mkdirSync(install, { recursive: true });
+  writeFileSync(join(install, 'plugin.json'), JSON.stringify({ name: 'tblock', version: '0.0.9' }));
+  mkdirSync(join(direct.home, '.tblock'));
+  writeFileSync(join(direct.home, '.tblock', 'roles.md'), roles);
+  const checks = doctorJson(direct.cli);
+  assert.match(find(checks, 'Copilot')[0].detail, /0\.0\.9 installed/, 'a direct install is found on disk');
+  assert.ok(find(checks, 'Roles').some((c) => /no Copilot section/.test(c.detail)));
+
+  const without = sandbox({ copilot: 'echo "No plugins installed."' });
+  mkdirSync(join(without.home, '.tblock'));
+  writeFileSync(join(without.home, '.tblock', 'roles.md'), roles);
+  assert.ok(!find(doctorJson(without.cli), 'Roles').some((c) => /no Copilot section/.test(c.detail)), 'no warning without tblock in Copilot');
+});

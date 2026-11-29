@@ -7,6 +7,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, wri
 import { homedir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isAlwaysOn, noRepoReason, repoKey, setAlwaysOn } from './always-on.mjs';
 import { addGrant, gitWhere, revokeGrant } from './grant.mjs';
 import { handoff } from './handoff.mjs';
 import { addToPath, binDir, launcherTarget, onPath, refreshLauncher, removeFromPath, shellProfile } from './launcher.mjs';
@@ -491,12 +492,21 @@ function contentDigest(root) {
 const differs = (installPath) => Boolean(installPath) && existsSync(installPath) && resolve(installPath) !== resolve(PLUGIN) && contentDigest(installPath) !== contentDigest(PLUGIN);
 
 // VS Code's Copilot installs plugins on disk without the copilot CLI, so read the folder itself.
+// A marketplace install sits in <market>/tblock, a direct one in _direct/<url-named folder>, so
+// match on the plugin.json name rather than the folder.
 function copilotInstall() {
   const base = join(COPILOT_HOME, 'installed-plugins');
   if (!existsSync(base)) return null;
   for (const market of readdirSync(base)) {
-    const path = join(base, market, 'tblock');
-    try { return { path, version: JSON.parse(readFileSync(join(path, 'plugin.json'), 'utf8')).version }; } catch { /* not this folder */ }
+    let folders = [];
+    try { folders = readdirSync(join(base, market)); } catch { continue; }
+    for (const folder of folders) {
+      const path = join(base, market, folder);
+      try {
+        const manifest = JSON.parse(readFileSync(join(path, 'plugin.json'), 'utf8'));
+        if (manifest.name === 'tblock') return { path, version: manifest.version };
+      } catch { /* not a plugin folder */ }
+    }
   }
   return null;
 }
@@ -528,7 +538,8 @@ function doctor() {
   const onDisk = copilotInstall();
   const line = copilot.out?.split('\n').find((l) => /\btblock\b/.test(l));
   const listed = line && line.match(/\d+\.\d+\.\d+/)?.[0];
-  if (listed || onDisk) installCheck(add, 'Copilot', listed || onDisk.version, onDisk?.path);
+  const usedInCopilot = Boolean(listed || onDisk);
+  if (usedInCopilot) installCheck(add, 'Copilot', listed || onDisk.version, onDisk?.path);
   else if (copilot.missing) add('SKIP', 'Copilot', 'copilot CLI not found');
   else if (line) add('WARN', 'Copilot', `tblock is installed, version unreadable: ${line.trim()}`);
   // Only one harness is in use on many machines, so a harness without tblock is not a problem.
@@ -562,6 +573,7 @@ function doctor() {
       }
     }
     if (!sections.includes('claude-code') && usedInClaude) add('WARN', 'Roles', 'no Claude Code section, so its subagents run on the session model (run: tblock preset balanced --harness=claude-code)');
+    if (!sections.includes('copilot') && usedInCopilot) add('WARN', 'Roles', 'no Copilot section, so its subagents run on the session model (run: tblock tiers detect, then tblock preset balanced)');
     const copilotRoles = file.harnesses.copilot?.roles;
     if (copilotRoles) {
       const want = expectedAgents(copilotRoles, specs, file.meta.names);
@@ -587,6 +599,14 @@ function doctor() {
       }
     }
     add(file.meta.guard ? 'PASS' : 'SKIP', 'Guard', file.meta.guard ? 'asks before a push, PR, MR, ticket, or publish, and tells each session its roles' : 'off, so pausing before a push rests on the agent alone (run: tblock guard on)');
+  }
+  if (repoKey(process.cwd())) {
+    try {
+      const on = isAlwaysOn(homedir(), process.cwd());
+      add(on ? 'PASS' : 'SKIP', 'Always-on', on ? 'new sessions in this repo start in tblock-mode' : 'off for this repo, so you type /tblock-mode (run: tblock always-on on)');
+    } catch (error) {
+      add('FAIL', 'Always-on', `${error.message}, so no repo starts in tblock-mode`);
+    }
   }
 
   const target = launcherTarget(homedir());
@@ -848,6 +868,24 @@ function guard(to) {
   say(ui.hint(`tblock guard ${file.meta.guard ? 'off' : 'on'}`), ui.dim('    new sessions pick it up'));
 }
 
+// `tblock always-on on` makes every new session in this repo start in tblock-mode, through the
+// session-start hook. The list lives in ~/.tblock, so the repo itself never changes.
+function alwaysOnCommand(to) {
+  if (to && to !== 'on' && to !== 'off') throw new Error(`always-on takes on or off, not "${to}"`);
+  const home = homedir();
+  const key = repoKey(process.cwd());
+  if (!key) throw new Error(`always-on works per repo, and git found none here: ${noRepoReason(process.cwd())}`);
+  if (!json) process.stdout.write(ui.header('always-on'));
+  if (to) setAlwaysOn(home, key, to === 'on');
+  const on = isAlwaysOn(home, process.cwd());
+  if (json) return console.log(JSON.stringify({ repo: key, alwaysOn: on }));
+  say(ui.status(on ? 'PASS' : 'SKIP', 'Always-on', `${on ? 'on' : 'off'} for ${key}`, 10), '');
+  say(ui.dim('  On, each new Claude Code or Copilot session in this repo starts in tblock-mode,'));
+  say(ui.dim('  so you never type /tblock-mode. Other repos are unchanged. Copilot runs the hook'));
+  say(ui.dim('  only in folders you trust.'), '');
+  say(ui.hint(`tblock always-on ${on ? 'off' : 'on'}`), ui.dim('    new sessions pick it up'));
+}
+
 // `tblock grant` is a punch-it run's one yes: with the guard on, running it is an ask, and once approved the
 // guard stops asking before this branch's pushes, its MR, and its ticket. `grant off` ends it early.
 function grantCommand(to, flags) {
@@ -912,6 +950,7 @@ const COMMANDS = [
   ['check', [
     ['doctor', 'check the install, roles, Copilot agents, and git tools'],
     ['guard on', 'have the harness ask before a push, PR, MR, ticket, or publish (guard off undoes it)'],
+    ['always-on on', 'start every new session in this repo in tblock-mode, in both harnesses (always-on off undoes it)'],
     ['splash', 'play the hyperspace jump again (it plays once, the first time you run tblock in a terminal)'],
     ['notes <folder>', "record where the team's meeting notes live, for ticket-up (notes shows it, notes off forgets it)"],
     ['grant', "let a punch-it run push this branch and open its MR without asking again, for 4 hours (--hours, grant off)"],
@@ -1055,6 +1094,8 @@ try {
     applyPreset(sub, rest);
   } else if (command === 'guard') {
     guard(sub);
+  } else if (command === 'always-on') {
+    alwaysOnCommand(sub);
   } else if (command === 'grant') {
     if (!json) process.stdout.write(ui.header('grant'));
     grantCommand(sub?.startsWith('--') ? undefined : sub, args.slice(1));
@@ -1088,7 +1129,7 @@ try {
   } else if (command === 'handoff') {
     process.stdout.write(handoff({ json, flags: args.slice(1), cwd: process.cwd(), ...homes }));
   } else {
-    const guess = nearest(command, ['help', 'doctor', 'watch', 'roles', 'models', 'tiers', 'preset', 'guard', 'grant', 'notes', 'splash', 'command', 'log', 'handoff', 'usage', 'statusline']);
+    const guess = nearest(command, ['help', 'doctor', 'watch', 'roles', 'models', 'tiers', 'preset', 'guard', 'always-on', 'grant', 'notes', 'splash', 'command', 'log', 'handoff', 'usage', 'statusline']);
     throw new Error(`unknown command "${args.join(' ')}".${guess ? ` Did you mean tblock ${guess}?` : ''} Run tblock help to see the commands.`);
   }
 } catch (error) {

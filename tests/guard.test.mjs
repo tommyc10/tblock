@@ -1,12 +1,12 @@
 // The guard hooks: silent until switched on, then an ask before anything outward and a roles line at session start.
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { commandOf, preTool, sessionStart } from '../bin/hook.mjs';
+import { commandOf, contextOutput, preTool, promptSubmit, sessionStart } from '../bin/hook.mjs';
 import { outwardAction } from '../bin/outward.mjs';
 import { parseRoles } from '../bin/roles.mjs';
 
@@ -41,7 +41,7 @@ test('session start tells the session its roles for this harness and what the re
   const text = sessionStart({ cwd: repo }, on, 'claude-code').hookSpecificOutput.additionalContext;
   assert.match(text, /tblock roles for this harness \(preset high\)\. code: sonnet @ medium\. reviewers: sonnet @ high, opus @ high\./);
   assert.match(text, /sets up logs, and not ticket labels or Grafana/);
-  assert.match(sessionStart({ cwd: repo }, on, 'copilot').hookSpecificOutput.additionalContext, /no roles for this harness/);
+  assert.match(sessionStart({ cwd: repo }, on, 'copilot').additionalContext, /no roles for this harness/);
   assert.equal(sessionStart({ cwd: repo }, off, 'claude-code'), null);
 });
 
@@ -90,4 +90,91 @@ test('with a live grant for this repo and branch, the guard lets covered command
   assert.equal(preTool(bash('git push'), on, home, () => ({ ...here, branch: 'feat/old' })).hookSpecificOutput.permissionDecision, 'ask', 'expired');
   assert.throws(() => addGrant(home, { ...here, branch: 'main' }), /default branch/);
   assert.throws(() => addGrant(home, { ...here, branch: 'release', base: 'release' }), /default branch/);
+});
+
+const both = parseRoles('# guard: on\n\n## claude-code\ncode: sonnet @ medium\n\n## copilot\ncode: gpt-6-luna @ high\njudgment: claude-sonnet-5.5 @ max\n');
+
+test('each harness gets context in the shape it reads: top-level for Copilot, hookSpecificOutput for Claude Code', () => {
+  assert.deepEqual(contextOutput('copilot', 'SessionStart', 'x'), { additionalContext: 'x' });
+  assert.deepEqual(contextOutput('claude-code', 'SessionStart', 'x'), { hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: 'x' } });
+  const copilot = sessionStart({ cwd: tmpdir() }, both, 'copilot').additionalContext;
+  assert.match(copilot, /code: gpt-6-luna @ high\. judgment: claude-sonnet-5\.5 @ max\./, 'the copilot section, with efforts');
+  assert.doesNotMatch(copilot, /sonnet @ medium/, 'not the claude-code section');
+});
+
+test('always-on starts a session in tblock-mode with its roles, with or without the guard', () => {
+  const plain = parseRoles('## claude-code\ncode: sonnet @ medium\n');
+  assert.equal(sessionStart({ cwd: tmpdir() }, plain, 'claude-code', undefined, false), null, 'off by default');
+  const text = sessionStart({ cwd: tmpdir() }, plain, 'claude-code', undefined, true).hookSpecificOutput.additionalContext;
+  assert.match(text, /tblock-mode is always on in this repo: .*small edits included\. .*skills\/tblock-mode\/SKILL\.md in full and follow it, starting with its size line/);
+  assert.match(text, /code: sonnet @ medium/);
+  assert.doesNotMatch(text, /guard is on/);
+  const noRoles = sessionStart({ cwd: tmpdir() }, null, 'copilot', undefined, true).additionalContext;
+  assert.match(noRoles, /tblock-mode is always on/, 'no roles file still turns the mode on');
+  assert.match(noRoles, /no roles for this harness/);
+});
+
+test('a tblock skill run by its slash command gets the roles, so it never reads ~/.tblock', () => {
+  const plain = parseRoles('## copilot\ncode: gpt-6-luna @ high\n');
+  // The last form is what an interactive Copilot session hands the hook after expanding the command.
+  for (const prompt of ['/tblock-mode fix the flaky test', '  /tblock:tblock-mode punch it #4', '/tblock-mode', 'The user explicitly invoked the "/tblock:tblock-mode" skill. Follow its instructions now.\n\ntell me how alerts work']) {
+    const text = promptSubmit({ prompt }, plain, 'copilot').additionalContext;
+    assert.match(text, /tblock roles for this harness\. code: gpt-6-luna @ high\./, prompt);
+    assert.match(text, /If its instructions are not already in your context, read .*skills\/tblock-mode\/SKILL\.md in full/, 'a harness that does not expand the slash command still loads the mode');
+  }
+  for (const prompt of ['/interrogate this branch', '/tblock:swarm check every package', '/shootout the parser']) {
+    const text = promptSubmit({ prompt }, plain, 'copilot').additionalContext;
+    assert.match(text, /code: gpt-6-luna @ high/, prompt);
+    assert.doesNotMatch(text, /invoked tblock-mode/, prompt);
+  }
+  for (const prompt of ['quote this: The user explicitly invoked the "/tblock-mode" skill.', 'fix the typo in skills/tblock-mode/standard.md', "don't use tblock-mode for this", 'what does tblock-mode do?', '/tblock-mode-lite go', '/bro', '/not-a-skill x']) {
+    assert.equal(promptSubmit({ prompt }, plain, 'copilot'), null, prompt);
+  }
+  assert.match(promptSubmit({ prompt: '/tblock-mode go' }, both, 'copilot').additionalContext, /gpt-6-luna @ high/, 'still given when the guard came on mid-session');
+  assert.match(promptSubmit({ prompt: '/tblock-mode go' }, null, 'claude-code').hookSpecificOutput.additionalContext, /no roles for this harness/);
+});
+
+test('with the guard on, an agent asks before switching the guard off or always-on either way', () => {
+  for (const cmd of ['tblock guard off', 'node "/x/bin/tblock.mjs" guard off', 'tblock always-on on', 'cd r && tblock always-on off']) {
+    assert.equal(preTool(bash(cmd), on)?.hookSpecificOutput.permissionDecision, 'ask', cmd);
+  }
+  for (const cmd of ['tblock guard on', 'tblock always-on', 'tblock doctor']) assert.equal(preTool(bash(cmd), on), null, cmd);
+});
+
+test('an unreadable roles file still lets always-on start the mode', { skip: process.platform === 'win32' && 'chmod does not block reads on Windows' }, () => {
+  const home = mkdtempSync(join(tmpdir(), 'tblock-unreadable-'));
+  mkdirSync(join(home, '.tblock'));
+  writeFileSync(join(home, '.tblock', 'roles.md'), '## copilot\ncode: gpt-6-luna\n');
+  chmodSync(join(home, '.tblock', 'roles.md'), 0o000);
+  const repo = mkdtempSync(join(tmpdir(), 'tblock-unreadable-repo-'));
+  spawnSync('git', ['init', '-q', repo]);
+  writeFileSync(join(home, '.tblock', 'always-on.json'), JSON.stringify({ repos: [realpathSync(repo)] }));
+  const r = spawnSync(process.execPath, [join(BIN, 'hook.mjs'), 'session-start', 'copilot'], { env: { HOME: home, USERPROFILE: home, PATH: process.env.PATH }, input: JSON.stringify({ cwd: repo }), encoding: 'utf8' });
+  chmodSync(join(home, '.tblock', 'roles.md'), 0o600);
+  const text = JSON.parse(r.stdout).additionalContext;
+  assert.match(text, /tblock-mode is always on/);
+  assert.match(text, /no roles for this harness/);
+});
+
+test('the Copilot hooks file runs the same hooks as Claude Code\'s, named for Copilot', () => {
+  const root = join(BIN, '..');
+  const claude = JSON.parse(readFileSync(join(root, 'hooks', 'hooks.json'), 'utf8'));
+  const copilot = JSON.parse(readFileSync(join(root, 'com.github.copilot', 'hooks', 'hooks.json'), 'utf8'));
+  const asCopilot = JSON.stringify(claude.hooks).replaceAll('${CLAUDE_PLUGIN_ROOT}', '${COPILOT_PLUGIN_ROOT}').replaceAll(' claude-code"', ' copilot"');
+  assert.equal(JSON.stringify(copilot.hooks), asCopilot);
+});
+
+test('Copilot\'s hook payload reaches the guard and the context hooks end to end', () => {
+  const home = mkdtempSync(join(tmpdir(), 'tblock-copilot-'));
+  mkdirSync(join(home, '.tblock'));
+  writeFileSync(join(home, '.tblock', 'roles.md'), '# guard: on\n\n## copilot\ncode: gpt-6-luna @ high\n');
+  const env = { HOME: home, USERPROFILE: home, PATH: process.env.PATH };
+  const hook = (event, input) => spawnSync(process.execPath, [join(BIN, 'hook.mjs'), event, 'copilot'], { env, input: JSON.stringify(input), encoding: 'utf8' });
+  // Copilot sends Claude's field and tool names to a Claude-format plugin hook, and runs it from the plugin folder.
+  const push = hook('pre-tool', { hook_event_name: 'PreToolUse', cwd: tmpdir(), tool_name: 'Bash', tool_input: { command: 'git push origin feat' } });
+  assert.equal(JSON.parse(push.stdout).hookSpecificOutput.permissionDecision, 'ask');
+  assert.equal(hook('pre-tool', { hook_event_name: 'PreToolUse', cwd: tmpdir(), tool_name: 'Bash', tool_input: { command: 'git status' } }).stdout, '');
+  const start = JSON.parse(hook('session-start', { hook_event_name: 'SessionStart', cwd: tmpdir(), source: 'new' }).stdout);
+  assert.match(start.additionalContext, /code: gpt-6-luna @ high/);
+  assert.equal(hook('pre-tool', 'not json').status, 0, 'a bad payload never fails the hook, which Copilot would treat as a denial');
 });

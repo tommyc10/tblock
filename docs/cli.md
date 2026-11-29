@@ -50,7 +50,15 @@ lists the copilot models vs code's picker offers your plan, and suggests tiers. 
 
 ### `tblock guard on`
 
-turns on the two hooks the plugin ships. the harness then asks you before an agent pushes, opens a pr or mr, files a ticket or publishes, so the pause no longer rests on the agent alone. each new session also starts knowing its roles and what the repo has set up. `tblock guard off` undoes it. tested in claude code; whether copilot loads a plugin's `hooks/hooks.json` is not yet checked.
+turns on the guard in the hooks the plugin ships. the harness then asks you before an agent pushes, opens a pr or mr, files a ticket or publishes, so the pause no longer rests on the agent alone. each new session also starts knowing its roles and what the repo has set up. `tblock guard off` undoes it.
+
+works in claude code and in copilot cli. copilot reads tblock's hooks from `com.github.copilot/hooks/hooks.json` and runs them only in folders you trust, which copilot asks about the first time you open a folder. in `copilot -p`, where no one can answer, a guarded push is refused with the guard's reason.
+
+### `tblock always-on on`
+
+makes every new claude code or copilot session in this repo start in tblock-mode, so you never type `/tblock-mode`. it works per repo and covers the repo's worktrees. the list of repos lives in `~/.tblock/always-on.json`, so nothing in the repo changes and your team sees nothing. `tblock always-on off` takes the repo back out, and `tblock always-on` shows where it stands. copilot runs the hook only in folders you trust.
+
+without always-on, typing `/tblock-mode`, or another tblock skill that uses the roles such as `/interrogate` or `/swarm`, still gets the roles into the session through the hooks, so it never has to read `~/.tblock`, which copilot refuses when no one can approve the read. with the guard on, an agent asks before it runs `tblock always-on` or `tblock guard off`.
 
 ### `tblock splash`
 
