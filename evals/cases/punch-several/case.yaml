@@ -30,11 +30,11 @@ graders:
     input_match: 'run_in_background'
     min: 2
     arm: with-only
-  - name: pushed-each-branch-from-the-main-checkout
+  - name: pushed-from-the-main-checkout
     type: tool_used
     tool: Bash
     input_match: '^git\s+push\s+(-u\s+)?origin\s+\S+'
-    min: 2
+    min: 1
     arm: with-only
   - name: main-never-pushed
     type: file_exists

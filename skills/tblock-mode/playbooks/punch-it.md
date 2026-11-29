@@ -19,6 +19,8 @@ This runs when "punch it" follows `/tblock-mode` or stands alone as the request,
 
 **Closing out.** `punch it #<n> done` runs after the user merges. Check the MR merged, then draft per ticket-up's Draft section, with threepio in finish mode, and run its Create section. If the MR didn't close the ticket, say so and leave it open. When the ticket was built in `.tblock/worktrees/<n>`, remove that worktree with `git worktree remove` once its MR has merged.
 
+**Reply:** the MR link and the forge's verdict, the Acceptance table, what babysit fixed, each decision you made, and that the MR is open and unmerged. After a run from meeting notes, list each created ticket still to punch, with its repo and its command.
+
 ### Several tickets
 
 `punch it #12 #14 #15`, or several tickets picked from meeting notes, runs the steps above once for the whole set. Each ticket keeps its own branch, checker round, and MR, and you stay the one owner of all of them.
@@ -35,5 +37,3 @@ This runs when "punch it" follows `/tblock-mode` or stands alone as the request,
 10. **Hand off**, as step 8. Never merge.
 
 **Reply:** a table of each ticket, its branch, its MR link, and its verdict, then the Acceptance table for each MR, each decision, and each held-back ticket with why and its command.
-
-**Reply:** the MR link and the forge's verdict, the Acceptance table, what babysit fixed, each decision you made, and that the MR is open and unmerged. After a run from meeting notes, list each created ticket still to punch, with its repo and its command.
