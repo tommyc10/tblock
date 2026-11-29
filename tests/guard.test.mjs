@@ -183,3 +183,13 @@ test('Copilot\'s hook payload reaches the guard and the context hooks end to end
   assert.match(start.additionalContext, /code: gpt-6-luna @ high/);
   assert.equal(hook('pre-tool', 'not json').status, 0, 'a bad payload never fails the hook, which Copilot would treat as a denial');
 });
+
+test('in a several-ticket punch it, each worktree push and MR still asks with the guard on, grant or not', async () => {
+  const { addGrant } = await import('../bin/grant.mjs');
+  const home = mkdtempSync(join(tmpdir(), 'tblock-several-'));
+  const here = { repo: '/r', branch: 'main', base: 'main' };
+  addGrant(home, { repo: '/r/.tblock/worktrees/12', branch: 'feat/12', base: 'main' }, 4);
+  for (const cmd of ['git push -u origin feat/12', 'gh pr create --head feat/12 --base main --title t --body-file b.md']) {
+    assert.equal(preTool(bash(cmd), on, home, () => here)?.hookSpecificOutput.permissionDecision, 'ask', cmd);
+  }
+});
