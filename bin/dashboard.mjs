@@ -13,6 +13,7 @@ const RAIL_SIZE = 30;
 const STEP_CAP = 160;
 const OVERVIEW_TTL_MS = 20 * 1000;
 const PAGES = { '/': 'overview.html', '/agents': 'agents.html' };
+const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
 
 const run = (file, args, opts = {}) => new Promise((resolve) => {
   execFile(file, args, { timeout: 30000, maxBuffer: 32 * 1024 * 1024, ...opts }, (error, stdout) => resolve(error ? null : stdout));
@@ -132,6 +133,9 @@ export function createDashboard({ plugin, copilotHome, claudeHome, cwd = process
   return createServer(async (req, res) => {
     const url = new URL(req.url, 'http://127.0.0.1');
     try {
+      // Binding to 127.0.0.1 is not enough: a site can point its own hostname here (DNS rebinding) and
+      // read these transcripts from the browser. Only answer requests addressed to this machine by name.
+      if (!LOCAL_HOSTS.has((req.headers.host || '').replace(/:\d+$/, ''))) return send(res, 403, 'text/plain', 'Open the dashboard at 127.0.0.1');
       if (req.method !== 'GET') return send(res, 405, 'text/plain', 'GET only');
       if (PAGES[url.pathname]) return send(res, 200, 'text/html; charset=utf-8', readFileSync(join(plugin, 'dashboard', PAGES[url.pathname])));
       if (url.pathname === '/api/overview') return send(res, 200, 'application/json', JSON.stringify(await overview()));

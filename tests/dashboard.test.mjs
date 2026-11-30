@@ -1,5 +1,6 @@
 // tblock dashboard: the local server, its session list, its live stream, and the state it sends.
 import { mkdirSync, mkdtempSync } from 'node:fs';
+import { request } from 'node:http';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -136,6 +137,22 @@ test('the server only listens on this machine', async () => {
   try {
     assert.equal(server.address().address, '127.0.0.1');
     assert.match(url, /^http:\/\/127\.0\.0\.1:\d+$/);
+  } finally {
+    server.close();
+  }
+});
+
+test('the server refuses a request addressed to another host, so a rebound site cannot read sessions', async () => {
+  const { claudeHome, copilotHome } = homes();
+  const { server } = await serve({ claudeHome, copilotHome });
+  const { port } = server.address();
+  const status = (host) => new Promise((resolve, reject) => {
+    request({ host: '127.0.0.1', port, path: '/api/sessions', headers: { host } }, (res) => { res.resume(); resolve(res.statusCode); }).on('error', reject).end();
+  });
+  try {
+    assert.equal(await status(`evil.example:${port}`), 403, 'a foreign host name is refused');
+    assert.equal(await status(`127.0.0.1:${port}`), 200, '127.0.0.1 is served');
+    assert.equal(await status(`localhost:${port}`), 200, 'localhost is served');
   } finally {
     server.close();
   }
