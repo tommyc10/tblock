@@ -19,6 +19,7 @@
   --sans: 'Geist', ui-sans-serif, system-ui, -apple-system, sans-serif;
   --mono: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;
   --settle: linear(0, 0.0349, 0.1199, 0.2309, 0.3509, 0.4687, 0.5774, 0.6731, 0.7548, 0.8225, 0.8772, 0.9203, 0.9534, 0.9782, 0.996, 1);
+  --tint-mix: 42%;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
@@ -26,13 +27,13 @@
   --line: rgba(255,255,255,.07); --line-2: rgba(255,255,255,.12); --wash: rgba(255,255,255,.045);
   --glass: rgba(20,20,20,.62); --glass-edge: rgba(255,255,255,.06);
   --mark: #ededeb; --mark-soft: #353533; --live: #53c556; --run: #6c95ff;
-  --shadow: 0 1px 1px rgba(0,0,0,.4), 0 10px 30px -12px rgba(0,0,0,.6); color-scheme: dark; } }
+  --shadow: 0 1px 1px rgba(0,0,0,.4), 0 10px 30px -12px rgba(0,0,0,.6); --tint-mix: 30%; color-scheme: dark; } }
 :root[data-theme="dark"] {
   --paper: #0b0b0b; --sheet: #141414; --ink: #ededeb; --ink-2: #a5a5a1; --ink-3: #6c6c68;
   --line: rgba(255,255,255,.07); --line-2: rgba(255,255,255,.12); --wash: rgba(255,255,255,.045);
   --glass: rgba(20,20,20,.62); --glass-edge: rgba(255,255,255,.06);
   --mark: #ededeb; --mark-soft: #353533; --live: #53c556; --run: #6c95ff;
-  --shadow: 0 1px 1px rgba(0,0,0,.4), 0 10px 30px -12px rgba(0,0,0,.6); color-scheme: dark; }
+  --shadow: 0 1px 1px rgba(0,0,0,.4), 0 10px 30px -12px rgba(0,0,0,.6); --tint-mix: 30%; color-scheme: dark; }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
 body { background: var(--paper); color: var(--ink); font: 400 13px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
@@ -119,9 +120,12 @@ h2 .aside { font-weight: 400; color: var(--ink-3); font-size: 12px; }
 .lane-wrap.in > .lane { opacity: 1; transform: none; filter: none; }
 .lane-in { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
 .lane-wrap:last-child .lane-in { border-bottom: 1px solid var(--line); }
-.glyph { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: var(--wash); color: var(--ink-2); transition: background .4s, color .4s; }
-.glyph svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.lane.running .glyph { background: var(--mark); color: var(--paper); }
+.glyph, .mini { overflow: hidden; background: color-mix(in oklab, var(--tint) var(--tint-mix), var(--sheet)); }
+.glyph svg, .mini svg { display: block; width: 100%; height: 100%; }
+.glyph { width: 30px; height: 30px; border-radius: 9px; outline: 1.5px solid transparent; outline-offset: -1.5px; transition: outline-color .4s; }
+.lane.running .glyph { outline-color: var(--run); }
+.lane.running .glyph svg { animation: bob 1.8s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translateY(-1.5px); } }
 .who { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
 .who b { font-weight: 550; font-size: 13px; letter-spacing: -.01em; white-space: nowrap; }
 .chip { font: 400 10.5px var(--mono); color: var(--ink-3); border: 1px solid var(--line-2); border-radius: 5px; padding: 1px 5px; white-space: nowrap; }
@@ -157,7 +161,8 @@ h2 .aside { font-weight: 400; color: var(--ink-3); font-size: 12px; }
 .item .ic svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .item .what { font: 400 12px var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink-2); }
 .item .what b { font-weight: 500; color: var(--ink); font-family: var(--sans); font-size: 12.5px; margin-right: 6px; }
-.item .by { font: 400 10.5px var(--mono); color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 110px; }
+.item .by { font: 400 10.5px var(--mono); color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 130px; }
+.mini { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -3px; margin-right: 5px; }
 .note { color: var(--ink-3); font-size: 11.5px; margin: 28px 0 0; line-height: 1.5; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -190,7 +195,8 @@ h2 .aside { font-weight: 400; color: var(--ink-3); font-size: 12px; }
 .empty-note { color: var(--ink-3); font-size: 12px; padding: 10px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .home { color: var(--ink-3); text-decoration: none; font-size: 12px; transition: color .2s; }
 .home:hover { color: var(--ink); }
-.lane.failed .glyph { background: color-mix(in oklab, #dc3c3d 18%, transparent); color: #dc3c3d; }
+.lane.failed .glyph { outline-color: #dc3c3d; }
+.lane.failed .glyph svg { filter: grayscale(.8); animation: none; }
 </style>
 </head>
 <body>
@@ -247,11 +253,79 @@ const ICON = {
   say: '<path d="M3 4h10v6H8l-3 2.5V10H3z"/>', fail: '<path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/>', done: '<path d="M3.5 8.5l3 3 6-7"/>', other: '<circle cx="8" cy="8" r="1.5"/>',
 };
 const iconFor = (tool = '', kind = '') => kind === 'fail' ? ICON.fail : kind === 'say' ? ICON.say : kind === 'done' ? ICON.done : /bash|shell|powershell|run/i.test(tool) ? ICON.shell : /read|view|cat/i.test(tool) ? ICON.read : /edit|write|create|patch/i.test(tool) ? ICON.edit : /grep|glob|search|rg|find/i.test(tool) ? ICON.search : /agent|task|spawn/i.test(tool) ? ICON.agent : ICON.other;
-const GLYPH = {
-  main: '<path d="M8 2.5l4.5 2.6v5.8L8 13.5l-4.5-2.6V5.1z"/><path d="M8 8v5.5M8 8l4.5-2.9M8 8 3.5 5.1"/>',
-  build: '<path d="M9.5 3.5l3 3-6.5 6.5H3v-3z"/><path d="M8 5l3 3"/>', look: '<circle cx="7" cy="7" r="4"/><path d="m10 10 3.5 3.5"/>',
-};
-const glyphOf = (a) => /check|review|interrogat|judge|explore|research/i.test(`${a.display} ${a.name}`) ? GLYPH.look : GLYPH.build;
+// Each agent gets its own creature: main is always the dragon, subagents take the rest in spawn order,
+// from an offset per session, so no two match until a session runs more than nine.
+const EYE = (x, y) => `<ellipse cx="${x}" cy="${y}" rx="1.35" ry="1.7" fill="#2a2230"/><circle cx="${x + .45}" cy="${y - .6}" r=".5" fill="#fff"/>`;
+const EYES = (a, b, y) => EYE(a, y) + EYE(b, y);
+const BLUSH = (a, b, y, c = '#ff7f9c') => `<ellipse cx="${a}" cy="${y}" rx="1.5" ry=".9" fill="${c}" opacity=".5"/><ellipse cx="${b}" cy="${y}" rx="1.5" ry=".9" fill="${c}" opacity=".5"/>`;
+const SMILE = (x, y, w = 1.6) => `<path d="M${x - w} ${y}q${w} 1.4 ${w * 2} 0" fill="none" stroke="#2a2230" stroke-width="1.1" stroke-linecap="round"/>`;
+const CREATURES = [
+  { name: 'dragon', tint: '#8fdca4', art:
+    '<path d="M8.6 17.5 3.2 12.6l1.3 7.4z M23.4 17.5l5.4-4.9-1.3 7.4z" fill="#3fa35f"/>' +
+    '<path d="M11 12.2 9.4 6.4l4.6 4.1z M21 12.2l1.6-5.8-4.6 4.1z" fill="#ffd36b"/>' +
+    '<circle cx="16" cy="18" r="8.2" fill="#5fc27e"/><path d="M14 10.2l2-2.4 2 2.4z" fill="#3fa35f"/>' +
+    '<ellipse cx="16" cy="21.6" rx="5.2" ry="3.4" fill="#9fe3b2"/>' + EYES(12.6, 19.4, 16.2) +
+    '<circle cx="14.7" cy="20.9" r=".6" fill="#2f7a48"/><circle cx="17.3" cy="20.9" r=".6" fill="#2f7a48"/>' + SMILE(16, 23, 1.3) },
+  { name: 'ghost', tint: '#c0c4ff', art:
+    '<path d="M8.5 27.5V15.5a7.5 7.5 0 0 1 15 0v12l-2.5-2-2.5 2-2.5-2-2.5 2-2.5-2z" fill="#fbfaff"/>' +
+    EYES(13.3, 18.7, 16) + BLUSH(11.6, 20.4, 18.8) + '<ellipse cx="16" cy="20" rx="1" ry="1.25" fill="#2a2230"/>' },
+  { name: 'unicorn', tint: '#f3c4ff', art:
+    '<path d="M11 13.5l.5-4.7 3 3z M21 13.5l-.5-4.7-3 3z" fill="#fff6ee"/>' +
+    '<circle cx="16" cy="18.5" r="7.6" fill="#fff6ee"/>' +
+    '<circle cx="9.4" cy="15.6" r="2.7" fill="#7fd3ff"/><circle cx="10.4" cy="11.8" r="2.9" fill="#b79cff"/><circle cx="13.6" cy="10" r="2.7" fill="#ff9ccf"/><circle cx="9" cy="19.6" r="2.3" fill="#ffd36b"/>' +
+    '<path d="M16 3.6l-2 7.2h4z" fill="#ffcf5c"/><path d="M14.9 7.7l2.2-.7M14.5 9.4l3-.9" stroke="#e8a92e" stroke-width=".8" stroke-linecap="round"/>' +
+    EYES(13.6, 19, 18) + BLUSH(12, 20.6, 20.8) + SMILE(16.3, 22, 1.2) },
+  { name: 'phoenix', tint: '#ffbf8f', art:
+    '<path d="M12.6 12C11.4 8.4 13.3 6 13.8 4.2c1.2 2.5 1.8 3.8 2 6.5.6-2.5 2-4 3.7-5.6.1 3-.4 4.8-1 7z" fill="#ff5a3c"/>' +
+    '<path d="M7.8 19.5c-2.4-.4-3.8-2.3-4.3-4 2.2.4 3.6 1 4.7 1.8z M24.2 19.5c2.4-.4 3.8-2.3 4.3-4-2.2.4-3.6 1-4.7 1.8z" fill="#ff7a3c"/>' +
+    '<circle cx="16" cy="19" r="8.2" fill="#ff9a3d"/><ellipse cx="16" cy="22.6" rx="5" ry="3.8" fill="#ffd08a"/>' +
+    EYES(12.8, 19.2, 17.2) + '<path d="M14.6 19.6h2.8L16 21.6z" fill="#ffcd38" stroke="#e8a92e" stroke-width=".5" stroke-linejoin="round"/>' + BLUSH(11.2, 20.8, 19.6, '#ff4d4d') },
+  { name: 'kitsune', tint: '#ffe08a', art:
+    '<path d="M7.6 5.4l6.6 6.4-5.7 3.6z M24.4 5.4l-6.6 6.4 5.7 3.6z" fill="#ff8c42"/>' +
+    '<path d="M9 8.2l3.6 3.5-3 1.7z M23 8.2l-3.6 3.5 3 1.7z" fill="#ffe2c8"/>' +
+    '<path d="M7.8 15c0-3.6 3.4-4.8 8.2-4.8s8.2 1.2 8.2 4.8c0 5.2-4 9.8-8.2 11-4.2-1.2-8.2-5.8-8.2-11z" fill="#ff8c42"/>' +
+    '<path d="M8.4 17.4c2.2 1 5 2 7.6 1.6 2.6.4 5.4-.6 7.6-1.6-.8 4-3.9 7.4-7.6 8.6-3.7-1.2-6.8-4.6-7.6-8.6z" fill="#fff4ea"/>' +
+    '<path d="M11.4 16.2q1.5-1.6 3 0 M17.6 16.2q1.5-1.6 3 0" fill="none" stroke="#2a2230" stroke-width="1.2" stroke-linecap="round"/>' +
+    '<ellipse cx="16" cy="20.4" rx="1.2" ry=".85" fill="#2a2230"/><path d="M16 13.6l-.9-1.4h1.8z" fill="#e8445a"/>' + BLUSH(10.8, 21.2, 18.6) },
+  { name: 'yeti', tint: '#b0dcff', art:
+    '<circle cx="9.2" cy="13" r="3.2" fill="#f7fbff"/><circle cx="12.8" cy="10" r="3.4" fill="#f7fbff"/><circle cx="19.2" cy="10" r="3.4" fill="#f7fbff"/><circle cx="22.8" cy="13" r="3.2" fill="#f7fbff"/>' +
+    '<circle cx="16" cy="18" r="9" fill="#f7fbff"/><circle cx="16" cy="9.4" r="3" fill="#f7fbff"/>' +
+    '<ellipse cx="16" cy="19.4" rx="6.2" ry="5.2" fill="#8ccaf5"/>' + EYES(13.4, 18.6, 18) +
+    '<path d="M13.6 21.4q2.4 2.4 4.8 0z" fill="#2a2230"/><path d="M14.6 21.6h1v1h-1z M16.4 21.6h1v1h-1z" fill="#fff"/>' },
+  { name: 'kraken', tint: '#dcc6ff', art:
+    '<path d="M10.2 19.5q-.6 4.6-3.4 6.2 M13.6 19.5q.2 5.2-1.6 7.4 M18.4 19.5q-.2 5.2 1.6 7.4 M21.8 19.5q.6 4.6 3.4 6.2" fill="none" stroke="#9a74f0" stroke-width="3" stroke-linecap="round"/>' +
+    '<path d="M7.6 20.4a8.4 9 0 0 1 16.8 0z" fill="#ad8cff"/>' +
+    '<circle cx="12" cy="10.8" r="1.1" fill="#cdb8ff"/><circle cx="19.8" cy="11.6" r="1.4" fill="#cdb8ff"/><circle cx="16.6" cy="8.6" r=".8" fill="#cdb8ff"/>' +
+    EYES(13, 19, 15.6) + BLUSH(11.2, 20.8, 17.8) + SMILE(16, 17.6, 1.2) },
+  { name: 'nessie', tint: '#a6e8e0', art:
+    '<path d="M19.6 27a3.8 3.8 0 0 1 7.6 0z" fill="#3fb8a8"/>' +
+    '<path d="M11.2 28c0-6 1.4-9.6 3.4-13.4" fill="none" stroke="#3fb8a8" stroke-width="5.4" stroke-linecap="round"/>' +
+    '<ellipse cx="17" cy="11.6" rx="5.6" ry="4.8" fill="#3fb8a8"/><path d="M14.4 7.4l.4-2.4 1.6 1.8z M18.6 7l.9-2.2 1.2 2.2z" fill="#2c9a8b"/>' +
+    '<circle cx="12.4" cy="22" r=".9" fill="#7ad8ca"/><circle cx="13.6" cy="18.2" r=".7" fill="#7ad8ca"/>' +
+    EYES(15, 19.4, 11) + BLUSH(13.4, 21, 13.4) +
+    '<path d="M3.5 28.4q2-1.4 4 0t4 0 4 0 4 0 4 0 4 0 4 0" fill="none" stroke="#fff" stroke-width="1.2" stroke-linecap="round" opacity=".85"/>' },
+  { name: 'mandrake', tint: '#d4ee9a', art:
+    '<path d="M16 11C13.8 8 10.8 7 9.6 4.4c3 0 5.6 2.2 6.4 6.6z M16 11c2.2-3 5.2-4 6.4-6.6-3 0-5.6 2.2-6.4 6.6z" fill="#5cbf5a"/><path d="M16 11c-.8-2.8-.4-5.2.8-7.6 1 2.6.8 5.2-.8 7.6z" fill="#3f9e45"/>' +
+    '<path d="M10.6 15.2c0-3 2.4-4.6 5.4-4.6s5.4 1.6 5.4 4.6v5c0 4-2.6 6.8-5.4 7.4-2.8-.6-5.4-3.4-5.4-7.4z" fill="#e8b98a"/>' +
+    '<path d="M10.8 19.6l-3 1.4 M21.2 19.6l3 1.4 M14.6 27.4l-1 2 M17.4 27.4l1 2" stroke="#c99a6b" stroke-width="1.2" stroke-linecap="round"/>' +
+    EYES(13.8, 18.2, 16.4) + BLUSH(12.4, 19.6, 19) + '<path d="M14.8 20.6h2.4q0 2-1.2 2t-1.2-2z" fill="#2a2230"/>' },
+  { name: 'imp', tint: '#ffbcb0', art:
+    '<path d="M8.4 17.2 3.4 13.4l.6 3 -1.2 2 3.2-.2 1 2.6z M23.6 17.2l5-3.8-.6 3 1.2 2-3.2-.2-1 2.6z" fill="#d94a5c"/>' +
+    '<path d="M11 12.6l-.9-4.8 3.6 3z M21 12.6l.9-4.8-3.6 3z" fill="#fff1d6"/>' +
+    '<circle cx="16" cy="18.5" r="8" fill="#ff6f7d"/>' +
+    '<circle cx="16" cy="17.2" r="3.4" fill="#fff"/><circle cx="16.4" cy="17.6" r="1.9" fill="#2a2230"/><circle cx="17" cy="16.9" r=".6" fill="#fff"/>' +
+    '<path d="M13.4 22q2.6 2 5.2 0" fill="none" stroke="#2a2230" stroke-width="1.1" stroke-linecap="round"/><path d="M14.4 22.5l.6 1.3.6-1.1z" fill="#fff"/>' + BLUSH(11.4, 20.6, 21.6, '#c42c48') },
+];
+const avatar = (c) => `<svg viewBox="0 0 32 32" aria-hidden="true">${c.art}</svg>`;
+const seedOf = (id = '') => [...id].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7);
+let avatars = {}, avatarByName = {}, nextAvatar = 0;
+function creatureFor(key, name) {
+  if (!avatars[key]) {
+    avatars[key] = key === 'main' ? CREATURES[0] : CREATURES[1 + (seedOf(S?.id) + nextAvatar++) % (CREATURES.length - 1)];
+    avatarByName[name] ??= avatars[key];
+  }
+  return avatars[key];
+}
 
 // ---- session picker ----
 const params = new URLSearchParams(location.search);
@@ -281,7 +355,7 @@ function connect(id) {
   current = id || null;
   if (id) history.replaceState(null, '', '/agents?id=' + encodeURIComponent(id));
   $('lanes').innerHTML = ''; $('feed').innerHTML = ''; $('files').innerHTML = ''; $('caption').innerHTML = '';
-  lanes = {}; seenFeed = new Set(); seenFiles = new Set(); lastSay = null; S = null;
+  lanes = {}; avatars = {}; avatarByName = {}; nextAvatar = 0; seenFeed = new Set(); seenFiles = new Set(); lastSay = null; S = null;
   es = new EventSource('/api/stream' + (id ? '?id=' + encodeURIComponent(id) : ''));
   es.onmessage = (m) => { S = JSON.parse(m.data); titles[S.id] = S.title; if (!current) current = S.id; render(); };
   es.onerror = () => { $('status').textContent = 'reconnecting'; };
@@ -290,7 +364,8 @@ function connect(id) {
 function lane(key, info) {
   if (lanes[key]) return lanes[key];
   const w = document.createElement('div'); w.className = 'lane-wrap';
-  w.innerHTML = `<div class="lane"><div class="lane-in"><div class="glyph">${svg(info.glyph)}</div><div style="min-width:0"><div class="who"><b></b><span class="chip"></span></div><div class="now"></div></div><div class="side"><span class="state"></span><div class="ticks"><div class="base"></div><div class="span"></div></div></div></div></div>`;
+  const c = creatureFor(key, info.agent);
+  w.innerHTML = `<div class="lane"><div class="lane-in"><div class="glyph" style="--tint:${c.tint}" title="${c.name}">${avatar(c)}</div><div style="min-width:0"><div class="who"><b></b><span class="chip"></span></div><div class="now"></div></div><div class="side"><span class="state"></span><div class="ticks"><div class="base"></div><div class="span"></div></div></div></div></div>`;
   $('lanes').append(w);
   requestAnimationFrame(() => requestAnimationFrame(() => w.classList.add('in')));
   lanes[key] = { w, el: w.firstElementChild, name: w.querySelector('.who b'), chip: w.querySelector('.chip'), now: w.querySelector('.now'), state: w.querySelector('.state'), ticks: w.querySelector('.ticks'), span: w.querySelector('.span'), lastKey: null, nTicks: -1 };
@@ -322,8 +397,8 @@ function render() {
   if (S.says && S.says !== lastSay) { lastSay = S.says; const first = S.says.split(/\n\s*\n/)[0].replace(/\s+/g, ' ').slice(0, 320); $('caption').innerHTML = `<span>${esc(first).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '$1')}</span>`; }
 
   const runningFor = (agent) => S.running.filter((r) => r.agent === agent).sort((a, b) => b.at - a.at)[0];
-  const rows = [{ key: 'main', label: 'main agent', chip: [S.model, S.effort].filter(Boolean).join(' @ ') || 'session', glyph: GLYPH.main, running: S.busy, done: S.ended, started: S.started, end: S.live ? null : S.last, agent: 'main' }]
-    .concat(S.agents.map((a) => ({ key: a.key, label: a.name, chip: [a.model, a.effort].filter(Boolean).join(' @ ') || a.display || 'subagent', glyph: glyphOf(a), running: a.status === 'running', failed: a.status === 'failed', done: a.status !== 'running', started: a.started, end: a.duration != null ? a.started + a.duration : null, agent: a.name })));
+  const rows = [{ key: 'main', label: 'main agent', chip: [S.model, S.effort].filter(Boolean).join(' @ ') || 'session', running: S.busy, done: S.ended, started: S.started, end: S.live ? null : S.last, agent: 'main' }]
+    .concat(S.agents.map((a) => ({ key: a.key, label: a.name, chip: [a.model, a.effort].filter(Boolean).join(' @ ') || a.display || 'subagent', running: a.status === 'running', failed: a.status === 'failed', done: a.status !== 'running', started: a.started, end: a.duration != null ? a.started + a.duration : null, agent: a.name })));
   rows.forEach((r) => {
     const L = lane(r.key, r);
     L.name.textContent = r.label; L.chip.textContent = r.chip;
@@ -347,7 +422,7 @@ function render() {
   items.forEach((x) => {
     const n = document.createElement('div'); n.className = 'item';
     if (seenFeed.has(x.seq)) n.style.animation = 'none';
-    n.innerHTML = `<span class="at">${x.at ? new Date(x.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : ''}</span><span class="ic">${svg(iconFor(x.tool, x.kind))}</span><span class="what"><b>${esc(x.tool || x.kind)}</b>${esc(x.text)}</span><span class="by">${esc(x.agent)}</span>`;
+    n.innerHTML = `<span class="at">${x.at ? new Date(x.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : ''}</span><span class="ic">${svg(iconFor(x.tool, x.kind))}</span><span class="what"><b>${esc(x.tool || x.kind)}</b>${esc(x.text)}</span><span class="by">${avatarByName[x.agent] ? `<i class="mini" style="--tint:${avatarByName[x.agent].tint}">${avatar(avatarByName[x.agent])}</i>` : ''}${esc(x.agent)}</span>`;
     $('feed').append(n);
   });
   items.forEach((x) => seenFeed.add(x.seq));
