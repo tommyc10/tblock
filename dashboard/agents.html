@@ -19,7 +19,6 @@
   --sans: 'Geist', ui-sans-serif, system-ui, -apple-system, sans-serif;
   --mono: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;
   --settle: linear(0, 0.0349, 0.1199, 0.2309, 0.3509, 0.4687, 0.5774, 0.6731, 0.7548, 0.8225, 0.8772, 0.9203, 0.9534, 0.9782, 0.996, 1);
-  --tint-mix: 42%;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
@@ -27,13 +26,13 @@
   --line: rgba(255,255,255,.07); --line-2: rgba(255,255,255,.12); --wash: rgba(255,255,255,.045);
   --glass: rgba(20,20,20,.62); --glass-edge: rgba(255,255,255,.06);
   --mark: #ededeb; --mark-soft: #353533; --live: #53c556; --run: #6c95ff;
-  --shadow: 0 1px 1px rgba(0,0,0,.4), 0 10px 30px -12px rgba(0,0,0,.6); --tint-mix: 30%; color-scheme: dark; } }
+  --shadow: 0 1px 1px rgba(0,0,0,.4), 0 10px 30px -12px rgba(0,0,0,.6); color-scheme: dark; } }
 :root[data-theme="dark"] {
   --paper: #0b0b0b; --sheet: #141414; --ink: #ededeb; --ink-2: #a5a5a1; --ink-3: #6c6c68;
   --line: rgba(255,255,255,.07); --line-2: rgba(255,255,255,.12); --wash: rgba(255,255,255,.045);
   --glass: rgba(20,20,20,.62); --glass-edge: rgba(255,255,255,.06);
   --mark: #ededeb; --mark-soft: #353533; --live: #53c556; --run: #6c95ff;
-  --shadow: 0 1px 1px rgba(0,0,0,.4), 0 10px 30px -12px rgba(0,0,0,.6); --tint-mix: 30%; color-scheme: dark; }
+  --shadow: 0 1px 1px rgba(0,0,0,.4), 0 10px 30px -12px rgba(0,0,0,.6); color-scheme: dark; }
 :root { --wait: #b86e00; --wait-soft: rgba(214,138,0,.12); --fail: #d23b3c; --fail-soft: rgba(210,59,60,.1); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --wait: #f2b544; --wait-soft: rgba(242,181,68,.12); --fail: #ff6b6b; --fail-soft: rgba(255,107,107,.11); } }
 :root[data-theme="dark"] { --wait: #f2b544; --wait-soft: rgba(242,181,68,.12); --fail: #ff6b6b; --fail-soft: rgba(255,107,107,.11); }
@@ -164,15 +163,11 @@ h2 .aside { font-weight: 400; color: var(--ink-3); font-size: 12px; }
 .lane-wrap.in > .lane { opacity: 1; transform: none; filter: none; }
 .lane-in { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
 .lane-wrap:last-child .lane-in { border-bottom: 1px solid var(--line); }
-.glyph, .mini { overflow: hidden; background: color-mix(in oklab, var(--tint) var(--tint-mix), var(--sheet)); }
-.glyph svg, .mini svg { display: block; width: 100%; height: 100%; }
-.glyph { width: 30px; height: 30px; border-radius: 9px; outline: 1.5px solid transparent; outline-offset: -1.5px; transition: outline-color .4s; }
-.lane.running .glyph { outline-color: var(--run); }
-.lane.running .glyph svg { animation: bob 1.8s ease-in-out infinite; }
-@keyframes bob { 50% { transform: translateY(-1.5px); } }
-.lane.failed .glyph { outline-color: var(--fail); }
-.lane.failed .glyph svg { filter: grayscale(.8); animation: none; }
-.mini { display: inline-block; width: 16px; height: 16px; border-radius: 5px; vertical-align: -4px; flex: none; }
+.glyph { position: relative; width: 30px; height: 30px; }
+.glyph canvas { position: absolute; left: -6px; top: -6px; pointer-events: none; }
+.lane.failed .glyph canvas { filter: grayscale(.85); }
+.lane.failed .glyph::after { content: ''; position: absolute; right: -2px; bottom: 0; width: 8px; height: 8px; border-radius: 50%; background: var(--fail); box-shadow: 0 0 0 2px var(--paper); }
+.mini { display: inline-block; width: 16px; height: 16px; vertical-align: -4px; flex: none; }
 .who { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
 .who b { font-weight: 550; font-size: 13px; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .chip { font: 400 10.5px var(--mono); color: var(--ink-3); border: 1px solid var(--line-2); border-radius: 5px; padding: 1px 5px; white-space: nowrap; }
@@ -381,73 +376,322 @@ const noticeText = (p = '') => { const tag = p.match(/^\s*<([a-z-]+)/i)?.[1] || 
 
 // Each agent gets its own creature: main is always the dragon, subagents take the rest in spawn order,
 // from an offset per session, so no two match until a session runs more than nine.
-const EYE = (x, y) => `<ellipse cx="${x}" cy="${y}" rx="1.35" ry="1.7" fill="#2a2230"/><circle cx="${x + .45}" cy="${y - .6}" r=".5" fill="#fff"/>`;
-const EYES = (a, b, y) => EYE(a, y) + EYE(b, y);
-const BLUSH = (a, b, y, c = '#ff7f9c') => `<ellipse cx="${a}" cy="${y}" rx="1.5" ry=".9" fill="${c}" opacity=".5"/><ellipse cx="${b}" cy="${y}" rx="1.5" ry=".9" fill="${c}" opacity=".5"/>`;
-const SMILE = (x, y, w = 1.6) => `<path d="M${x - w} ${y}q${w} 1.4 ${w * 2} 0" fill="none" stroke="#2a2230" stroke-width="1.1" stroke-linecap="round"/>`;
-const CREATURES = [
-  { name: 'dragon', tint: '#8fdca4', art:
-    '<path d="M8.6 17.5 3.2 12.6l1.3 7.4z M23.4 17.5l5.4-4.9-1.3 7.4z" fill="#3fa35f"/>' +
-    '<path d="M11 12.2 9.4 6.4l4.6 4.1z M21 12.2l1.6-5.8-4.6 4.1z" fill="#ffd36b"/>' +
-    '<circle cx="16" cy="18" r="8.2" fill="#5fc27e"/><path d="M14 10.2l2-2.4 2 2.4z" fill="#3fa35f"/>' +
-    '<ellipse cx="16" cy="21.6" rx="5.2" ry="3.4" fill="#9fe3b2"/>' + EYES(12.6, 19.4, 16.2) +
-    '<circle cx="14.7" cy="20.9" r=".6" fill="#2f7a48"/><circle cx="17.3" cy="20.9" r=".6" fill="#2f7a48"/>' + SMILE(16, 23, 1.3) },
-  { name: 'ghost', tint: '#c0c4ff', art:
-    '<path d="M8.5 27.5V15.5a7.5 7.5 0 0 1 15 0v12l-2.5-2-2.5 2-2.5-2-2.5 2-2.5-2z" fill="#fbfaff"/>' +
-    EYES(13.3, 18.7, 16) + BLUSH(11.6, 20.4, 18.8) + '<ellipse cx="16" cy="20" rx="1" ry="1.25" fill="#2a2230"/>' },
-  { name: 'unicorn', tint: '#f3c4ff', art:
-    '<path d="M11 13.5l.5-4.7 3 3z M21 13.5l-.5-4.7-3 3z" fill="#fff6ee"/>' +
-    '<circle cx="16" cy="18.5" r="7.6" fill="#fff6ee"/>' +
-    '<circle cx="9.4" cy="15.6" r="2.7" fill="#7fd3ff"/><circle cx="10.4" cy="11.8" r="2.9" fill="#b79cff"/><circle cx="13.6" cy="10" r="2.7" fill="#ff9ccf"/><circle cx="9" cy="19.6" r="2.3" fill="#ffd36b"/>' +
-    '<path d="M16 3.6l-2 7.2h4z" fill="#ffcf5c"/><path d="M14.9 7.7l2.2-.7M14.5 9.4l3-.9" stroke="#e8a92e" stroke-width=".8" stroke-linecap="round"/>' +
-    EYES(13.6, 19, 18) + BLUSH(12, 20.6, 20.8) + SMILE(16.3, 22, 1.2) },
-  { name: 'phoenix', tint: '#ffbf8f', art:
-    '<path d="M12.6 12C11.4 8.4 13.3 6 13.8 4.2c1.2 2.5 1.8 3.8 2 6.5.6-2.5 2-4 3.7-5.6.1 3-.4 4.8-1 7z" fill="#ff5a3c"/>' +
-    '<path d="M7.8 19.5c-2.4-.4-3.8-2.3-4.3-4 2.2.4 3.6 1 4.7 1.8z M24.2 19.5c2.4-.4 3.8-2.3 4.3-4-2.2.4-3.6 1-4.7 1.8z" fill="#ff7a3c"/>' +
-    '<circle cx="16" cy="19" r="8.2" fill="#ff9a3d"/><ellipse cx="16" cy="22.6" rx="5" ry="3.8" fill="#ffd08a"/>' +
-    EYES(12.8, 19.2, 17.2) + '<path d="M14.6 19.6h2.8L16 21.6z" fill="#ffcd38" stroke="#e8a92e" stroke-width=".5" stroke-linejoin="round"/>' + BLUSH(11.2, 20.8, 19.6, '#ff4d4d') },
-  { name: 'kitsune', tint: '#ffe08a', art:
-    '<path d="M7.6 5.4l6.6 6.4-5.7 3.6z M24.4 5.4l-6.6 6.4 5.7 3.6z" fill="#ff8c42"/>' +
-    '<path d="M9 8.2l3.6 3.5-3 1.7z M23 8.2l-3.6 3.5 3 1.7z" fill="#ffe2c8"/>' +
-    '<path d="M7.8 15c0-3.6 3.4-4.8 8.2-4.8s8.2 1.2 8.2 4.8c0 5.2-4 9.8-8.2 11-4.2-1.2-8.2-5.8-8.2-11z" fill="#ff8c42"/>' +
-    '<path d="M8.4 17.4c2.2 1 5 2 7.6 1.6 2.6.4 5.4-.6 7.6-1.6-.8 4-3.9 7.4-7.6 8.6-3.7-1.2-6.8-4.6-7.6-8.6z" fill="#fff4ea"/>' +
-    '<path d="M11.4 16.2q1.5-1.6 3 0 M17.6 16.2q1.5-1.6 3 0" fill="none" stroke="#2a2230" stroke-width="1.2" stroke-linecap="round"/>' +
-    '<ellipse cx="16" cy="20.4" rx="1.2" ry=".85" fill="#2a2230"/><path d="M16 13.6l-.9-1.4h1.8z" fill="#e8445a"/>' + BLUSH(10.8, 21.2, 18.6) },
-  { name: 'yeti', tint: '#b0dcff', art:
-    '<circle cx="9.2" cy="13" r="3.2" fill="#f7fbff"/><circle cx="12.8" cy="10" r="3.4" fill="#f7fbff"/><circle cx="19.2" cy="10" r="3.4" fill="#f7fbff"/><circle cx="22.8" cy="13" r="3.2" fill="#f7fbff"/>' +
-    '<circle cx="16" cy="18" r="9" fill="#f7fbff"/><circle cx="16" cy="9.4" r="3" fill="#f7fbff"/>' +
-    '<ellipse cx="16" cy="19.4" rx="6.2" ry="5.2" fill="#8ccaf5"/>' + EYES(13.4, 18.6, 18) +
-    '<path d="M13.6 21.4q2.4 2.4 4.8 0z" fill="#2a2230"/><path d="M14.6 21.6h1v1h-1z M16.4 21.6h1v1h-1z" fill="#fff"/>' },
-  { name: 'kraken', tint: '#dcc6ff', art:
-    '<path d="M10.2 19.5q-.6 4.6-3.4 6.2 M13.6 19.5q.2 5.2-1.6 7.4 M18.4 19.5q-.2 5.2 1.6 7.4 M21.8 19.5q.6 4.6 3.4 6.2" fill="none" stroke="#9a74f0" stroke-width="3" stroke-linecap="round"/>' +
-    '<path d="M7.6 20.4a8.4 9 0 0 1 16.8 0z" fill="#ad8cff"/>' +
-    '<circle cx="12" cy="10.8" r="1.1" fill="#cdb8ff"/><circle cx="19.8" cy="11.6" r="1.4" fill="#cdb8ff"/><circle cx="16.6" cy="8.6" r=".8" fill="#cdb8ff"/>' +
-    EYES(13, 19, 15.6) + BLUSH(11.2, 20.8, 17.8) + SMILE(16, 17.6, 1.2) },
-  { name: 'nessie', tint: '#a6e8e0', art:
-    '<path d="M19.6 27a3.8 3.8 0 0 1 7.6 0z" fill="#3fb8a8"/>' +
-    '<path d="M11.2 28c0-6 1.4-9.6 3.4-13.4" fill="none" stroke="#3fb8a8" stroke-width="5.4" stroke-linecap="round"/>' +
-    '<ellipse cx="17" cy="11.6" rx="5.6" ry="4.8" fill="#3fb8a8"/><path d="M14.4 7.4l.4-2.4 1.6 1.8z M18.6 7l.9-2.2 1.2 2.2z" fill="#2c9a8b"/>' +
-    '<circle cx="12.4" cy="22" r=".9" fill="#7ad8ca"/><circle cx="13.6" cy="18.2" r=".7" fill="#7ad8ca"/>' +
-    EYES(15, 19.4, 11) + BLUSH(13.4, 21, 13.4) +
-    '<path d="M3.5 28.4q2-1.4 4 0t4 0 4 0 4 0 4 0 4 0 4 0" fill="none" stroke="#fff" stroke-width="1.2" stroke-linecap="round" opacity=".85"/>' },
-  { name: 'mandrake', tint: '#d4ee9a', art:
-    '<path d="M16 11C13.8 8 10.8 7 9.6 4.4c3 0 5.6 2.2 6.4 6.6z M16 11c2.2-3 5.2-4 6.4-6.6-3 0-5.6 2.2-6.4 6.6z" fill="#5cbf5a"/><path d="M16 11c-.8-2.8-.4-5.2.8-7.6 1 2.6.8 5.2-.8 7.6z" fill="#3f9e45"/>' +
-    '<path d="M10.6 15.2c0-3 2.4-4.6 5.4-4.6s5.4 1.6 5.4 4.6v5c0 4-2.6 6.8-5.4 7.4-2.8-.6-5.4-3.4-5.4-7.4z" fill="#e8b98a"/>' +
-    '<path d="M10.8 19.6l-3 1.4 M21.2 19.6l3 1.4 M14.6 27.4l-1 2 M17.4 27.4l1 2" stroke="#c99a6b" stroke-width="1.2" stroke-linecap="round"/>' +
-    EYES(13.8, 18.2, 16.4) + BLUSH(12.4, 19.6, 19) + '<path d="M14.8 20.6h2.4q0 2-1.2 2t-1.2-2z" fill="#2a2230"/>' },
-  { name: 'imp', tint: '#ffbcb0', art:
-    '<path d="M8.4 17.2 3.4 13.4l.6 3 -1.2 2 3.2-.2 1 2.6z M23.6 17.2l5-3.8-.6 3 1.2 2-3.2-.2-1 2.6z" fill="#d94a5c"/>' +
-    '<path d="M11 12.6l-.9-4.8 3.6 3z M21 12.6l.9-4.8-3.6 3z" fill="#fff1d6"/>' +
-    '<circle cx="16" cy="18.5" r="8" fill="#ff6f7d"/>' +
-    '<circle cx="16" cy="17.2" r="3.4" fill="#fff"/><circle cx="16.4" cy="17.6" r="1.9" fill="#2a2230"/><circle cx="17" cy="16.9" r=".6" fill="#fff"/>' +
-    '<path d="M13.4 22q2.6 2 5.2 0" fill="none" stroke="#2a2230" stroke-width="1.1" stroke-linecap="round"/><path d="M14.4 22.5l.6 1.3.6-1.1z" fill="#fff"/>' + BLUSH(11.4, 20.6, 21.6, '#c42c48') },
-];
-const avatar = (c) => `<svg viewBox="0 0 32 32" aria-hidden="true">${c.art}</svg>`;
+// Plush creature avatars. Each part of a creature is baked once into a lit sprite: a dome raised from the
+// silhouette's distance field, a warm key light from the top left, a back light on the rim, and fur as
+// noise in the colour plus strands past the edge. The face is drawn live so it can blink, glance and hop.
+const Avatars = (() => {
+  const U = 2.4, PAD = 14, SPAN = 100 + PAD * 2, SP = Math.round(SPAN * U);
+  const ell = (cx, cy, rx, ry, rot = 0, mirror = false) => ({ e: [cx, cy, rx, ry, rot], mirror });
+  const circ = (cx, cy, r, mirror = false) => ({ e: [cx, cy, r, r, 0], mirror });
+  const path = (d, mirror = false) => ({ d, mirror });
+  const stroke = (d, w, mirror = false) => ({ s: d, w, mirror });
+  const blob = (cx, cy, rx, ry, n = 2.6) => {
+    const pts = [];
+    for (let i = 0; i < 64; i++) { const a = (i / 64) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); pts.push(`${(cx + rx * Math.sign(c) * Math.abs(c) ** (2 / n)).toFixed(2)} ${(cy + ry * Math.sign(s) * Math.abs(s) ** (2 / (s > 0 ? n + .5 : n))).toFixed(2)}`); }
+    return path('M' + pts.join('L') + 'Z');
+  };
+
+  const CREATURES = [
+    { name: 'dragon', ground: 90, face: { eyes: [[38.5, 56], [61.5, 56]], r: 5.6, blush: '#ff6f8e' }, parts: [
+      { shapes: [path('M27 50C16 34 6 36 3 28c-1 9 2 15 6 19-4 0-6 3-6 6 5-3 10-1 14 3z', true)], color: '#2f9e5a', mat: 'velvet', round: 4 },
+      { shapes: [path('M37 33c-3-8-3-15 0-22 4 6 7 12 9 19z', true)], color: '#fff0c2', mat: 'gloss', round: 5 },
+      { shapes: [path('M44 27l6-9 6 9z')], color: '#ffd04d', mat: 'gloss', round: 3 },
+      { shapes: [blob(50, 60, 35, 31)], color: '#4fcf7a', mat: 'fur', round: 34, fur: 2.6,
+        patches: [{ shapes: [ell(50, 76, 20, 13)], color: '#b4f0c4' }] },
+    ] },
+    { name: 'ghost', ground: 92, face: { eyes: [[40, 52], [60, 52]], r: 5.6, blush: '#ff8fb0' }, parts: [
+      { shapes: [path('M17 62C17 35 31 21 50 21s33 14 33 41v22c-4 7-9 7-12 1-3-6-8-6-11 0-3 6-9 6-12 0-3-6-8-6-11 0-3 6-9 5-10-1z')], color: '#f8f6ff', mat: 'fur', round: 34, fur: 3.2 },
+    ] },
+    { name: 'unicorn', ground: 91, face: { eyes: [[41, 60], [62, 60]], r: 5.4, blush: '#ff7fb6' }, parts: [
+      { shapes: [circ(26, 36, 11)], color: '#ff9ccf', mat: 'fur', round: 10, fur: 3 },
+      { shapes: [circ(38, 24, 11)], color: '#b49cff', mat: 'fur', round: 10, fur: 3 },
+      { shapes: [circ(21, 52, 10)], color: '#83d4ff', mat: 'fur', round: 10, fur: 3 },
+      { shapes: [path('M64 38l6-19 8 20z')], color: '#fff4ef', mat: 'fur', round: 6, fur: 1.6, patches: [{ shapes: [path('M67 36l3-10 4 11z')], color: '#ffc4dc', smooth: 1 }] },
+      { shapes: [blob(52, 62, 32, 29)], color: '#fff4ef', mat: 'fur', round: 34, fur: 2.4 },
+      { shapes: [circ(40, 37, 9), circ(52, 33, 7)], color: '#ff9ccf', mat: 'fur', round: 8, fur: 3 },
+      { shapes: [path('M50 4l-6 28h12z')], color: '#ffd45e', mat: 'gloss', round: 6,
+        patches: [{ shapes: [stroke('M47 26l6-2M46 19l7-2M48 12l4-1', 1.4)], color: '#e7a92e' }] },
+    ] },
+    { name: 'phoenix', ground: 91, face: { eyes: [[38.5, 55], [61.5, 55]], r: 5.4, blush: '#ff4d4d' }, parts: [
+      { shapes: [path('M42 34c-9-6-12-15-9-24 5 5 9 10 13 18z'), path('M58 34c9-6 12-15 9-24-5 5-9 10-13 18z')], color: '#ff6a2e', mat: 'fur', round: 6, fur: 2.4,
+        patches: [{ shapes: [ell(38, 30, 6, 4), ell(62, 30, 6, 4)], color: '#ffc04d' }] },
+      { shapes: [path('M50 32c-8-8-8-19 0-29 8 10 8 21 0 29z')], color: '#ff4a32', mat: 'fur', round: 7, fur: 2.4, patches: [{ shapes: [ell(50, 28, 5, 6)], color: '#ffb340' }] },
+      { shapes: [ell(18, 64, 9, 15, -32, true)], color: '#ff7a2e', mat: 'fur', round: 8, fur: 2.4 },
+      { shapes: [blob(50, 62, 32, 29)], color: '#ff9436', mat: 'fur', round: 34, fur: 2.4,
+        patches: [{ shapes: [ell(50, 76, 18, 12)], color: '#ffd38c' }] },
+      { shapes: [path('M44 63h12l-6 9z')], color: '#ffcd38', mat: 'gloss', round: 3.5 },
+    ] },
+    { name: 'kitsune', ground: 91, face: { eyes: [[38, 57], [62, 57]], r: 5.3, blush: '#ff6f8e', nose: [50, 67] }, parts: [
+      { shapes: [ell(84, 72, 10, 18, 32)], color: '#ff8a3d', mat: 'fur', round: 9, fur: 3.4, patches: [{ shapes: [ell(91, 60, 7, 7)], color: '#fff5ea' }] },
+      { shapes: [path('M20 48l2-38 23 20z', true)], color: '#ff8a3d', mat: 'fur', round: 8, fur: 2,
+        patches: [{ shapes: [path('M25 40l1-20 12 11z', true)], color: '#ffe3cc', smooth: .6 }] },
+      { shapes: [blob(50, 61, 34, 30)], color: '#ff8a3d', mat: 'fur', round: 34, fur: 2.4,
+        patches: [{ shapes: [path('M17 62c8 5 20 6 33 4 13 2 25-1 33-4-4 17-18 28-33 29-15-1-29-12-33-29z')], color: '#fff5ea' }, { shapes: [path('M50 38l-3-5 3-4 3 4z')], color: '#e8384f', smooth: 1 }] },
+    ] },
+    { name: 'yeti', ground: 92, face: { eyes: [[42, 60], [58, 60]], r: 4.9, blush: '#ff8fb0' }, parts: [
+      { shapes: [blob(50, 59, 36, 32), circ(34, 30, 10), circ(50, 25, 11), circ(66, 30, 10)], color: '#f5f8ff', mat: 'fur', round: 34, fur: 4.2,
+        patches: [{ shapes: [ell(50, 63, 18, 15)], color: '#86c5f2', smooth: .85 }] },
+    ] },
+    { name: 'kraken', ground: 95, face: { eyes: [[40, 50], [60, 50]], r: 5.4, blush: '#ff7fb6' }, parts: [
+      { shapes: [stroke('M28 64q-8 16-18 20', 11, true), stroke('M42 68q-2 16-8 24', 11, true)], color: '#9a72f2', mat: 'velvet', round: 5.5,
+        patches: [{ shapes: [circ(14, 81, 1.8, true), circ(21, 76, 2, true), circ(36, 88, 1.8, true), circ(39, 80, 2, true)], color: '#cdb6ff', smooth: 1 }] },
+      { shapes: [path('M15 62C15 32 31 17 50 17s35 15 35 45c0 11-16 14-35 14S15 73 15 62z')], color: '#a98aff', mat: 'fur', round: 34, fur: 2.2,
+        patches: [{ shapes: [circ(30, 34, 3.4), circ(66, 30, 4.2), circ(52, 24, 2.4), circ(74, 46, 2.6)], color: '#cdb9ff' }] },
+    ] },
+    { name: 'nessie', ground: 92, face: { eyes: [[39, 38], [57, 38]], r: 5.2, blush: '#ff7f9c' }, parts: [
+      { shapes: [path('M64 22l9-5 1 10z'), path('M76 36l10-2-3 9z'), path('M84 54l9 2-6 7z')], color: '#25917f', mat: 'velvet', round: 3.5 },
+      { shapes: [ell(84, 80, 12, 7, -20)], color: '#2fa894', mat: 'fur', round: 7, fur: 1.6 },
+      { shapes: [blob(54, 72, 33, 21), stroke('M44 66Q42 52 48 42', 26), ell(48, 37, 22, 17)], color: '#38bca8', mat: 'fur', round: 30, fur: 1.8,
+        patches: [{ shapes: [ell(46, 80, 20, 9)], color: '#a6eadb' }, { shapes: [circ(72, 64, 3), circ(80, 72, 2.2), circ(30, 26, 2), circ(64, 28, 2.4)], color: '#6fd8c6' }] },
+    ] },
+    { name: 'mandrake', ground: 95, face: { eyes: [[40, 58], [60, 58]], r: 5.2, blush: '#ff7f9c' }, parts: [
+      { shapes: [path('M48 30C38 22 31 13 32 2c9 4 15 13 18 26z', true)], color: '#4fb84e', mat: 'gloss', round: 4, patches: [{ shapes: [stroke('M47 27Q40 16 35 7', 1, true)], color: '#3a963e' }] },
+      { shapes: [path('M50 31c-3-9-2-18 2-26 5 8 4 17-2 26z')], color: '#3c9e44', mat: 'gloss', round: 4 },
+      { shapes: [stroke('M24 64l-12 9', 6, true), stroke('M44 90l-4 8', 5, true)], color: '#d6a26f', mat: 'velvet', round: 3 },
+      { shapes: [path('M50 27c19 0 31 14 31 33 0 19-14 32-31 37-17-5-31-18-31-37 0-19 12-33 31-33z')], color: '#e9b98a', mat: 'velvet', round: 44,
+        patches: [{ shapes: [stroke('M30 46q4 2 7 0M64 80q4 1 6-2M33 78q3 2 6 1', 1.2)], color: '#c99566' }] },
+    ] },
+    { name: 'imp', ground: 91, face: { eyes: [[50, 55]], r: 9.2, blush: '#c42c48', cyclops: true }, parts: [
+      { shapes: [path('M26 54L3 38l3 13-5 7 9 1-2 10 19-6z', true)], color: '#cf3b52', mat: 'velvet', round: 3.5 },
+      { shapes: [path('M35 36c-6-7-8-16-6-25 6 5 10 12 13 20z', true)], color: '#fff0d6', mat: 'gloss', round: 4.5 },
+      { shapes: [blob(50, 61, 32, 29)], color: '#ff6474', mat: 'fur', round: 34, fur: 2.4, patches: [{ shapes: [ell(50, 77, 17, 10)], color: '#ff9aa4' }] },
+    ] },
+  ];
+
+  const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+  const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const smooth = (e0, e1, v) => { const t = clamp((v - e0) / (e1 - e0)); return t * t * (3 - 2 * t); };
+  const rng = (seed) => () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+
+  function drawShape(x, sh) {
+    const p = new Path2D();
+    if (sh.e) { const [cx, cy, rx, ry, rot] = sh.e; p.ellipse(cx, cy, rx, ry, (rot * Math.PI) / 180, 0, Math.PI * 2); } else p.addPath(new Path2D(sh.d || sh.s));
+    const all = [p];
+    if (sh.mirror) { const m = new Path2D(); m.addPath(p, new DOMMatrix([-1, 0, 0, 1, 100, 0])); all.push(m); }
+    for (const q of all) if (sh.s) { x.lineWidth = sh.w; x.lineCap = 'round'; x.lineJoin = 'round'; x.stroke(q); } else x.fill(q);
+  }
+  function layer(fill, draw) {
+    const c = canvas(SP, SP), x = c.getContext('2d', { willReadFrequently: true });
+    x.fillStyle = fill; x.fillRect(0, 0, SP, SP);
+    x.setTransform(U, 0, 0, U, PAD * U, PAD * U); draw(x);
+    return x.getImageData(0, 0, SP, SP).data;
+  }
+  function mask(shapes) {
+    const c = canvas(SP, SP), x = c.getContext('2d', { willReadFrequently: true });
+    x.setTransform(U, 0, 0, U, PAD * U, PAD * U); x.fillStyle = x.strokeStyle = '#fff'; shapes.forEach((s) => drawShape(x, s));
+    const d = x.getImageData(0, 0, SP, SP).data, a = new Float32Array(SP * SP);
+    for (let i = 0; i < a.length; i++) a[i] = d[i * 4 + 3] / 255;
+    return a;
+  }
+  // Exact Euclidean distance from each inside pixel to the outside (Felzenszwalb and Huttenlocher).
+  function edt(inside, w, h) {
+    const g = new Float64Array(w * h), n = Math.max(w, h), f = new Float64Array(n), d = new Float64Array(n), v = new Int32Array(n), z = new Float64Array(n + 1);
+    for (let i = 0; i < g.length; i++) g[i] = inside[i] ? 1e20 : 0;
+    const pass = (len) => {
+      let k = 0; v[0] = 0; z[0] = -Infinity; z[1] = Infinity;
+      for (let q = 1; q < len; q++) {
+        let s = (f[q] + q * q - (f[v[k]] + v[k] * v[k])) / (2 * q - 2 * v[k]);
+        while (s <= z[k]) { k--; s = (f[q] + q * q - (f[v[k]] + v[k] * v[k])) / (2 * q - 2 * v[k]); }
+        k++; v[k] = q; z[k] = s; z[k + 1] = Infinity;
+      }
+      k = 0; for (let q = 0; q < len; q++) { while (z[k + 1] < q) k++; d[q] = (q - v[k]) ** 2 + f[v[k]]; }
+    };
+    for (let x = 0; x < w; x++) { for (let y = 0; y < h; y++) f[y] = g[y * w + x]; pass(h); for (let y = 0; y < h; y++) g[y * w + x] = d[y]; }
+    for (let y = 0; y < h; y++) { for (let x = 0; x < w; x++) f[x] = g[y * w + x]; pass(w); for (let x = 0; x < w; x++) g[y * w + x] = Math.sqrt(d[x]); }
+    return g;
+  }
+  function boxBlur(a, w, h, r) {
+    const t = new Float32Array(a.length);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let s = 0, c = 0; for (let k = -r; k <= r; k++) { const xx = x + k; if (xx >= 0 && xx < w) { s += a[y * w + xx]; c++; } } t[y * w + x] = s / c; }
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let s = 0, c = 0; for (let k = -r; k <= r; k++) { const yy = y + k; if (yy >= 0 && yy < h) { s += t[yy * w + x]; c++; } } a[y * w + x] = s / c; }
+  }
+  function valueNoise(w, h, cell, rand) {
+    const gw = Math.ceil(w / cell) + 2, gh = Math.ceil(h / cell) + 2, g = new Float32Array(gw * gh).map(rand), out = new Float32Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const fx = x / cell, fy = y / cell, x0 = fx | 0, y0 = fy | 0, tx = smooth(0, 1, fx - x0), ty = smooth(0, 1, fy - y0);
+      const a = g[y0 * gw + x0], b = g[y0 * gw + x0 + 1], c = g[(y0 + 1) * gw + x0], d = g[(y0 + 1) * gw + x0 + 1];
+      out[y * w + x] = (a + (b - a) * tx) * (1 - ty) + (c + (d - c) * tx) * ty;
+    }
+    return out;
+  }
+
+  const L = (() => { const v = [-.5, -.62, .6], m = Math.hypot(...v); return v.map((c) => c / m); })();
+  const H = (() => { const v = [L[0], L[1], L[2] + 1], m = Math.hypot(...v); return v.map((c) => c / m); })();
+  const MAT = {
+    fur: { wrap: .55, noise: .3, spec: .1, shine: 9, rim: 1.2 },
+    velvet: { wrap: .45, noise: .1, spec: .18, shine: 14, rim: .8 },
+    gloss: { wrap: .15, noise: 0, spec: .95, shine: 70, rim: .35 },
+  };
+  function bakePart(part, seed) {
+    const rand = rng(seed), m = MAT[part.mat], cov = mask(part.shapes);
+    const alb = layer(part.color, (x) => { x.filter = `blur(${.55 * U}px)`; (part.patches || []).forEach((p) => { x.fillStyle = x.strokeStyle = p.color; p.shapes.forEach((s) => drawShape(x, s)); }); });
+    const smo = layer('#000', (x) => { x.filter = `blur(${1.1 * U}px)`; (part.patches || []).filter((p) => p.smooth).forEach((p) => { const v = Math.round(255 * p.smooth); x.fillStyle = x.strokeStyle = `rgb(${v},${v},${v})`; p.shapes.forEach((s) => drawShape(x, s)); }); });
+    const inside = new Uint8Array(cov.length); for (let i = 0; i < cov.length; i++) inside[i] = cov[i] >= .5;
+    const dist = edt(inside, SP, SP), R = part.round * U, h = new Float32Array(cov.length);
+    for (let i = 0; i < h.length; i++) if (inside[i]) { const t = Math.min(Math.max(dist[i] - .5, 0) / R, 1); h[i] = R * Math.sqrt(1 - (1 - t) ** 2); }
+    const br = Math.max(1, Math.round(R * .1)); boxBlur(h, SP, SP, br); boxBlur(h, SP, SP, br); boxBlur(h, SP, SP, 1);
+    const fine = valueNoise(SP, SP, 1.15, rand), clump = valueNoise(SP, SP, 4.5, rand), fur = (part.fur || 0) * U;
+    const out = new ImageData(SP, SP), o = out.data, cols = new Float32Array(SP * SP * 3);
+    for (let y = 1; y < SP - 1; y++) for (let x = 1; x < SP - 1; x++) {
+      const i = y * SP + x; if (cov[i] <= 0) continue;
+      const sm = smo[i * 4] / 255, nz0 = m.noise * (1 - sm), n = .6 * fine[i] + .4 * clump[i];
+      let nx = -(h[i + 1] - h[i - 1]) / 2, ny = -(h[i + SP] - h[i - SP]) / 2, nzz = 1;
+      nx += (clump[i] - .5) * nz0 * .9; ny += (fine[i] - .5) * nz0 * .9;
+      const nl = Math.hypot(nx, ny, nzz); nx /= nl; ny /= nl; nzz /= nl;
+      const dl = nx * L[0] + ny * L[1] + nzz * L[2];
+      const diff = clamp((dl + m.wrap) / (1 + m.wrap));
+      const under = (1 - nzz) * Math.max(0, ny) * .7, ao = 1 - .3 * (1 - Math.min(1, h[i] / (R * .75))) * clamp(.35 + ny);
+      const light = (.36 + .84 * diff + .1 * -ny) * (1 - under) * ao;
+      const rim = (1 - nzz) ** 2.2 * m.rim * clamp(.5 - .6 * ny + .3 * nx);
+      const spec = Math.max(0, nx * H[0] + ny * H[1] + nzz * H[2]) ** m.shine * m.spec * (1 - .6 * nz0);
+      const tex = 1 + (n - .5) * nz0 * 1.7;
+      for (let c = 0; c < 3; c++) {
+        const a = (alb[i * 4 + c] / 255) ** 2.2;
+        let v = a * light * tex * [1, .98, .94][c] + rim * (a * .55 + .35) + spec;
+        v = v / (1 + v * .18);
+        cols[i * 3 + c] = clamp(v) ** (1 / 2.2);
+      }
+      const alpha = cov[i];
+      o[i * 4] = cols[i * 3] * 255; o[i * 4 + 1] = cols[i * 3 + 1] * 255; o[i * 4 + 2] = cols[i * 3 + 2] * 255; o[i * 4 + 3] = alpha * 255;
+    }
+    const c = canvas(SP, SP), x = c.getContext('2d'); x.putImageData(out, 0, 0);
+    if (fur && m.noise) {
+      x.lineCap = 'round';
+      const strand = (sx, sy, dx, dy, len, i, shade, a, w) => {
+        const r = Math.min(255, cols[i * 3] * 255 * shade) | 0, g = Math.min(255, cols[i * 3 + 1] * 255 * shade) | 0, b = Math.min(255, cols[i * 3 + 2] * 255 * shade) | 0;
+        const bend = (rand() - .5) * .6;
+        x.strokeStyle = `rgba(${r},${g},${b},${a})`; x.lineWidth = w;
+        x.beginPath(); x.moveTo(sx, sy); x.quadraticCurveTo(sx + dx * len * .5, sy + dy * len * .5, sx + (dx - dy * bend) * len, sy + (dy + dx * bend) * len + len * .15); x.stroke();
+      };
+      for (let y = 2; y < SP - 2; y++) for (let xx = 2; xx < SP - 2; xx++) {
+        const i = y * SP + xx; if (!inside[i]) continue;
+        let gx = dist[i + 1] - dist[i - 1], gy = dist[i + SP] - dist[i - SP]; const gl = Math.hypot(gx, gy) || 1; gx /= gl; gy /= gl;
+        if (dist[i] <= fur * .9) {
+          if (rand() > .7) continue;
+          const back = Math.round(fur * 1.1 - dist[i]), j = Math.min(SP * SP - 1, Math.max(0, (y + Math.round(gy * back)) * SP + xx + Math.round(gx * back)));
+          strand(xx, y, -gx, -gy, fur * (.35 + rand() * .75) + dist[i], cov[j] > .5 ? j : i, 1 + rand() * .18, .55 + rand() * .4, .35 + rand() * .45);
+        }
+        else if (rand() < .05 * (1 - smo[i * 4] / 255)) strand(xx, y, -gx * .5, .6 - gy * .3, fur * (.4 + rand() * .5), i, rand() < .5 ? .84 : 1.12, .28, .55);
+      }
+      x.save(); x.globalCompositeOperation = 'destination-over'; x.globalAlpha = .3; x.filter = `blur(${.7 * U}px)`; x.drawImage(c, 0, 0); x.restore();
+    }
+    return c;
+  }
+  const baked = new Map();
+  function sprite(cr) {
+    if (baked.has(cr.name)) return baked.get(cr.name);
+    const s = canvas(SP, SP), x = s.getContext('2d');
+    cr.parts.forEach((p, k) => {
+      const c = bakePart(p, k * 7919 + cr.name.length * 131 + 17);
+      if (k) { x.save(); x.globalCompositeOperation = 'source-atop'; x.globalAlpha = .38; x.filter = `brightness(0) blur(${2.2 * U}px)`; x.drawImage(c, 0, 2 * U); x.restore(); }
+      x.drawImage(c, 0, 0);
+    });
+    baked.set(cr.name, s);
+    return s;
+  }
+  const scaled = new Map();
+  function spriteAt(cr, px) {
+    const key = cr.name + ':' + px; if (scaled.has(key)) return scaled.get(key);
+    let src = sprite(cr), w = SP;
+    while (w / 2 > px) { const n = canvas(Math.round(w / 2), Math.round(w / 2)); n.getContext('2d').drawImage(src, 0, 0, n.width, n.height); src = n; w = n.width; }
+    const out = canvas(px, px), x = out.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, px, px);
+    scaled.set(key, out);
+    return out;
+  }
+
+  function drawEye(x, ex, ey, r, open, mood) {
+    if (mood === 'sleep' || open < .12) {
+      x.strokeStyle = '#2a2433'; x.lineWidth = r * .42; x.lineCap = 'round';
+      x.beginPath(); x.moveTo(ex - r * .8, ey); x.quadraticCurveTo(ex, ey + r * .75, ex + r * .8, ey); x.stroke(); return;
+    }
+    x.save(); x.translate(ex, ey); x.scale(1, open);
+    x.fillStyle = 'rgba(40,20,40,.18)'; x.beginPath(); x.ellipse(0, r * .18, r * .95, r * 1.08, 0, 0, Math.PI * 2); x.fill();
+    const g = x.createRadialGradient(-r * .25, -r * .35, r * .1, 0, 0, r * 1.05);
+    g.addColorStop(0, '#4a4258'); g.addColorStop(.55, '#1c1824'); g.addColorStop(1, '#0d0b12');
+    x.fillStyle = g; x.beginPath(); x.ellipse(0, 0, r * .86, r, 0, 0, Math.PI * 2); x.fill();
+    x.fillStyle = '#fff'; x.beginPath(); x.ellipse(-r * .28, -r * .4, r * .3, r * .34, -.4, 0, Math.PI * 2); x.fill();
+    x.globalAlpha = .55; x.beginPath(); x.arc(r * .32, r * .38, r * .13, 0, Math.PI * 2); x.fill();
+    x.restore();
+  }
+  function drawFace(x, cr, look, open, mood) {
+    const f = cr.face, lx = look.x * 3.2, ly = look.y * 2.4;
+    if (f.blush) for (const [ex, ey] of f.eyes.length > 1 ? f.eyes : [[f.eyes[0][0] - 12, f.eyes[0][1]], [f.eyes[0][0] + 12, f.eyes[0][1]]]) {
+      const bx = ex + (ex < 50 ? -4.5 : 4.5) + lx * .5, by = ey + f.r * 1.25 + ly * .5;
+      const g = x.createRadialGradient(bx, by, 0, bx, by, 5.5); g.addColorStop(0, f.blush + '88'); g.addColorStop(1, f.blush + '00');
+      x.fillStyle = g; x.beginPath(); x.ellipse(bx, by, 5.5, 3.6, 0, 0, Math.PI * 2); x.fill();
+    }
+    if (f.nose) { x.fillStyle = '#2a2433'; x.beginPath(); x.ellipse(f.nose[0] + lx * .7, f.nose[1] + ly * .6, 2.3, 1.6, 0, 0, Math.PI * 2); x.fill(); }
+    for (const [ex, ey] of f.eyes) {
+      x.save(); x.translate(ex + lx, ey + ly); x.scale(1 - Math.abs(look.x) * .08, 1); drawEye(x, 0, 0, f.r, open, mood); x.restore();
+    }
+  }
+
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const live = new Set();
+  const LOOKS = [[0, 0], [-1, -.3], [1, -.3], [-.8, .5], [.8, .5], [0, -.6], [0, .4]];
+  function pose(av, t, dt) {
+    if (av.still || reduce.matches) return { hop: 0, sx: 1, sy: 1, open: 1 };
+    const target = av.mood === 'work' ? 1 : 0;
+    av.amp += (target - av.amp) * Math.min(1, dt * 5);
+    if (t > av.nextLook) { const l = av.mood === 'work' ? [[0, -.4], [.5, -.5], [-.5, -.5]][Math.floor(av.rand() * 3)] : LOOKS[Math.floor(av.rand() * LOOKS.length)]; av.lookTo = { x: l[0], y: l[1] }; av.nextLook = t + 1.4 + av.rand() * 2.6; }
+    const goal = av.mood === 'sad' ? { x: 0, y: .9 } : av.mood === 'sleep' ? { x: 0, y: .3 } : av.lookTo;
+    av.look.x += (goal.x - av.look.x) * Math.min(1, dt * 9); av.look.y += (goal.y - av.look.y) * Math.min(1, dt * 9);
+    if (t > av.nextBlink) { av.blinkAt = t; av.nextBlink = t + 2.2 + av.rand() * 3.5; }
+    const bt = (t - av.blinkAt) / .15, open = bt >= 0 && bt < 1 ? Math.abs(bt * 2 - 1) : 1;
+    const P = .82, p = ((t + av.phase) % P) / P, air = .58;
+    let hop = 0, sx = 1, sy = 1;
+    if (p < air) { const s = Math.sin((Math.PI * p) / air); hop = s * 11 * av.amp; sy = 1 + .07 * s * av.amp; sx = 1 - .05 * s * av.amp; }
+    else { const s = Math.sin((Math.PI * (p - air)) / (1 - air)); sy = 1 - .11 * s * av.amp; sx = 1 + .09 * s * av.amp; }
+    const br = av.mood === 'sleep' ? Math.sin(t * 1.6 + av.phase) * .03 : Math.sin(t * 2.3 + av.phase) * .014;
+    return { hop, sx: sx - br * .4, sy: sy + br, open };
+  }
+  function paint(av, t, dt) {
+    const { cv, cr } = av, dpr = Math.min(2, devicePixelRatio || 1), box = av.size, k = (box * dpr) / 100, over = av.over;
+    const W = Math.round(box * (1 + over * 2) * dpr);
+    if (cv.width !== W) { cv.width = cv.height = W; }
+    const x = cv.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, W, W);
+    const p = pose(av, t, dt), o = box * over * dpr;
+    x.setTransform(k, 0, 0, k, o, o);
+    const sh = 1 - p.hop / 22;
+    const g = x.createRadialGradient(50, cr.ground + 3, 0, 50, cr.ground + 3, 30);
+    g.addColorStop(0, `rgba(0,0,0,${.26 * sh})`); g.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = g; x.beginPath(); x.ellipse(50, cr.ground + 3, 30 * sh, 5.5 * sh, 0, 0, Math.PI * 2); x.fill();
+    x.translate(50, cr.ground - p.hop); x.scale(p.sx, p.sy); x.translate(-50, -cr.ground);
+    x.drawImage(spriteAt(cr, Math.round(SPAN * k)), -PAD, -PAD, SPAN, SPAN);
+    drawFace(x, cr, av.look, p.open, av.mood);
+  }
+  let last = 0, running = false;
+  function frame(now) {
+    const t = now / 1000, dt = last ? Math.min(.1, t - last) : 0; last = t;
+    for (const av of live) { if (!av.cv.isConnected) { live.delete(av); continue; } paint(av, t, dt); }
+    if (live.size && !reduce.matches) requestAnimationFrame(frame); else { running = false; last = 0; }
+  }
+  const kick = () => { if (!running) { running = true; requestAnimationFrame(frame); } };
+
+  function create(cr, { size = 30, over = .2, seed = 1, mood = 'idle' } = {}) {
+    const cv = document.createElement('canvas'), rand = rng(seed);
+    cv.style.width = cv.style.height = size * (1 + over * 2) + 'px';
+    const av = { cv, cr, size, over, rand, mood, amp: mood === 'work' ? 1 : 0, look: { x: 0, y: 0 }, lookTo: { x: 0, y: 0 }, nextLook: 0, nextBlink: 1 + rand() * 3, blinkAt: -9, phase: rand() * 10 };
+    av.setMood = (m) => { if (av.mood === m) return; av.mood = m; if (reduce.matches) paint(av, 0, 0); };
+    live.add(av); paint(av, 0, 0); kick();
+    return av;
+  }
+  const stills = new Map();
+  function still(cr, size = 16) {
+    const key = cr.name + size; if (stills.has(key)) return stills.get(key);
+    const cv = document.createElement('canvas'), av = { cv, cr, size, over: 0, mood: 'idle', look: { x: 0, y: 0 }, still: true };
+    paint(av, 0, 0);
+    const url = cv.toDataURL(); stills.set(key, url); return url;
+  }
+  reduce.addEventListener?.('change', kick);
+  return { CREATURES, create, still };
+})();
 const seedOf = (id = '') => [...id].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7);
 let avatars = {}, avatarByName = {}, nextAvatar = 0;
 function creatureFor(key, name) {
   if (!avatars[key]) {
-    avatars[key] = key === 'main' ? CREATURES[0] : CREATURES[1 + (seedOf(S?.id) + nextAvatar++) % (CREATURES.length - 1)];
+    avatars[key] = key === 'main' ? Avatars.CREATURES[0] : Avatars.CREATURES[1 + (seedOf(S?.id) + nextAvatar++) % (Avatars.CREATURES.length - 1)];
     avatarByName[name] ??= avatars[key];
   }
   return avatars[key];
@@ -580,10 +824,12 @@ function lane(key, info) {
   if (lanes[key]) return lanes[key];
   const w = document.createElement('div'); w.className = 'lane-wrap';
   const c = creatureFor(key, info.agent);
-  w.innerHTML = `<div class="lane"><div class="lane-in"><div class="glyph" style="--tint:${c.tint}" title="${c.name}">${avatar(c)}</div><div style="min-width:0"><div class="who"><b></b><span class="chip"></span></div><div class="now"></div></div><div class="side"><span class="state"></span><div class="ticks"><div class="base"></div><div class="span"></div></div></div></div></div>`;
+  w.innerHTML = `<div class="lane"><div class="lane-in"><div class="glyph" title="${c.name}"></div><div style="min-width:0"><div class="who"><b></b><span class="chip"></span></div><div class="now"></div></div><div class="side"><span class="state"></span><div class="ticks"><div class="base"></div><div class="span"></div></div></div></div></div>`;
+  const av = Avatars.create(c, { size: 30, seed: seedOf(key) });
+  w.querySelector('.glyph').append(av.cv);
   $('lanes').append(w);
   requestAnimationFrame(() => requestAnimationFrame(() => w.classList.add('in')));
-  lanes[key] = { w, el: w.firstElementChild, name: w.querySelector('.who b'), chip: w.querySelector('.chip'), now: w.querySelector('.now'), state: w.querySelector('.state'), ticks: w.querySelector('.ticks'), lastKey: null, nTicks: -1 };
+  lanes[key] = { av, w, el: w.firstElementChild, name: w.querySelector('.who b'), chip: w.querySelector('.chip'), now: w.querySelector('.now'), state: w.querySelector('.state'), ticks: w.querySelector('.ticks'), lastKey: null, nTicks: -1 };
   return lanes[key];
 }
 function setNow(L, html, key) {
@@ -597,7 +843,7 @@ function setNow(L, html, key) {
 function clampFor(el, btn) { requestAnimationFrame(() => { btn.hidden = el.classList.contains('open') || el.scrollHeight <= el.clientHeight + 4; }); }
 for (const [el, btn] of [['ask', 'askMore'], ['says', 'saysMore']]) $(btn).addEventListener('click', () => { $(el).classList.add('open'); $(btn).hidden = true; });
 
-const miniOf = (name) => (avatarByName[name] ? `<i class="mini" style="--tint:${avatarByName[name].tint}" title="${esc(name)}">${avatar(avatarByName[name])}</i>` : '');
+const miniOf = (name) => (avatarByName[name] ? `<img class="mini" src="${Avatars.still(avatarByName[name], 20)}" alt="" title="${esc(name)}">` : '');
 function stepHtml(x, live, isLastSay, now) {
   const by = x.agent && x.agent !== 'main' ? `<span class="by">${esc(x.agent)}</span>` : '';
   if (x.kind === 'say') return { cls: `say${isLastSay ? ' last' : ''}`, node: miniOf('main') || svg(ICON.say), body: `<div class="prose clamp">${prose(x.text)}</div>` };
@@ -715,6 +961,7 @@ function render() {
     const L = lane(r.key, r);
     L.name.textContent = r.label; L.chip.textContent = r.chip;
     L.el.classList.toggle('running', r.running); L.el.classList.toggle('finished', !r.running && r.key !== 'main'); L.el.classList.toggle('failed', !!r.failed);
+    L.av.setMood(r.running ? 'work' : r.failed ? 'sad' : r.key !== 'main' || S.ended ? 'sleep' : 'idle');
     const stop = r.running ? now : (r.end || S.last || now);
     L.state.innerHTML = r.running ? `<span class="spin"></span>${fmt(stop - r.started)}` : r.unclosed ? 'never reported back' : r.key === 'main' ? (S.phase === 'waiting' ? 'your turn' : S.phase) : `${svg('<path d="M3.5 8.5l3 3 6-7"/>', 'check')}${fmt(stop - r.started)}`;
     const live = runningFor(r.agent), last = S.lastBy[r.agent];
