@@ -4,9 +4,10 @@
 
 1. Stop at a safe boundary. Finish the current atomic step or back out of it. Start nothing new, and stop any subagent you spawned.
 2. Take no outward action to pause. No push and no MR or PR, unless one was already out and the user asks.
-3. Make the work durable. Commit uncommitted edits as one `wip:` commit on the current branch, branching first if you are on the main branch. If the tree is broken, say so in the commit body in one line.
-4. Write the resume note outside the repo, at `~/.tblock/handoffs/<repo>-<branch>.md`, replacing any note already there. A transcript records what was said, so write what it buries:
+3. Make the work durable. Commit uncommitted edits as one `wip:` commit on the current branch, branching first if you are on the main branch. When the work lives in a worktree the session never moved into, as in Copilot, commit there with `cd <worktree> &&`. If the tree is broken, say so in the commit body in one line.
+4. Write the resume note outside the repo, at `~/.tblock/handoffs/<repo>-<branch>.md`, where `<repo>` is the main checkout's folder name even from a worktree, replacing any note already there. A transcript records what was said, so write what it buries:
    - The goal, the size, the playbook, and the step you are on.
+   - The worktree's absolute path, when the work lives in one.
    - What is done, each with the check that proved it, and what is not checked.
    - What was in flight when you stopped, and the first action on resume.
    - Every directive the user gave after the first message, in their words.

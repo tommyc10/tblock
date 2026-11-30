@@ -146,7 +146,7 @@ routed by [tblock-mode](skills/tblock-mode/SKILL.md).
 | [prototype](skills/tblock-mode/playbooks/prototype.md) | settle a design question with a throwaway sketch |
 | [opening an mr](skills/tblock-mode/playbooks/opening-an-mr.md) | tidy the branch, write the description, ask before it leaves |
 | [babysit](skills/tblock-mode/playbooks/babysit.md) | drive a pr to merge-ready: conflicts, threads, ci |
-| [punch it](skills/tblock-mode/playbooks/punch-it.md) | "punch it": an idea, a ticket or meeting notes to a merge-ready mr, asking up front, never merging. `punch it #12 #14` runs several tickets at once, each in its own worktree |
+| [punch it](skills/tblock-mode/playbooks/punch-it.md) | "punch it": an idea, a ticket or meeting notes to a merge-ready mr, asking up front, never merging. `punch it #12 #14` runs several tickets at once, each in its own worktree. or open one session per ticket: each `punch it #12` works in its own worktree, so sessions never collide |
 | [reviewing an mr](skills/tblock-mode/playbooks/review-an-mr.md) | run someone else's change and draft comments you approve |
 | [runtime forensics](skills/tblock-mode/playbooks/runtime-forensics.md) · [trace forensics](skills/tblock-mode/playbooks/trace-forensics.md) | diagnose a live symptom, or a captured trace |
 | [authoring a skill](skills/tblock-mode/playbooks/authoring-a-skill.md) · [eval](skills/tblock-mode/playbooks/eval.md) | write skills, and test whether a change helps |

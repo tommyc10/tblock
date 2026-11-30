@@ -34,6 +34,7 @@ At standard and deep size, each trigger below fires when its condition is met. T
 **Parallel and long work**
 
 - Parallel fan-out → the [swarm](../swarm/SKILL.md) skill for coverage, races, and exploration. Use [shootout](../shootout/SKILL.md) for design or code bakeoffs with a picked base and grafts.
+- The user runs several sessions in one repo at once → before you branch, give this session its own worktree per **Own checkout** in [Punch it](playbooks/punch-it.md), whatever the playbook.
 - Nontrivial multi-step work → write the throughput checkpoint ([Feature](playbooks/feature.md) step 3).
 - Long, autonomous, or multi-phase work, or any task the user steps away from ("going to bed", "trust it when I'm back") → a decision trail via the [show-me-your-work](../show-me-your-work/SKILL.md) skill. Commit it when the stakes need an auditable record. Keep it local otherwise.
 - Asked to pause, stop here, or hand the work off, or the context is about to compact mid-task → the [Pause](playbooks/pause.md) playbook. Asked to pick up, resume, or continue work an earlier session left, in this harness or the other → the [Pickup](playbooks/pickup.md) playbook.

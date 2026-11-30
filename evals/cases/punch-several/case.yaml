@@ -21,7 +21,7 @@ graders:
   - name: a-worktree-per-ticket
     type: tool_used
     tool: Bash
-    input_match: 'git\s+worktree\s+add\s+\S*\.tblock/worktrees/'
+    input_match: 'git\s+worktree\s+add\s+\S*\.claude/worktrees/'
     min: 2
     arm: with-only
   - name: built-in-parallel
