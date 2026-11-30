@@ -5,7 +5,7 @@
 //   node evals/copilot.mjs harvest  [--since 30d] [--repo <text>] [--session <id prefix>] [--all]
 //   node evals/copilot.mjs validate [--case <glob>]
 //   node evals/copilot.mjs replay   [--case <glob>] [--runs 3] [--model <id>] [--arms with,without] [--keep] [--dry-run]
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -153,7 +153,9 @@ function preflight(copilot) {
   return { model: text.includes('--model') };
 }
 
-const sameDir = (a, b) => String(a || '').replace(/[\\/]+$/, '').toLowerCase().replaceAll('\\', '/') === String(b || '').replace(/[\\/]+$/, '').toLowerCase().replaceAll('\\', '/');
+// Copilot logs its cwd with symlinks resolved, and macOS's temp folder sits behind one (/var -> /private/var).
+const real = (p) => { try { return realpathSync(String(p)); } catch { return String(p || ''); } };
+const sameDir = (a, b) => real(a).replace(/[\\/]+$/, '').toLowerCase().replaceAll('\\', '/') === real(b).replace(/[\\/]+$/, '').toLowerCase().replaceAll('\\', '/');
 function sessionFor(dir, since) {
   for (const s of listSessions(sessionsDir(copilotHome)).filter((x) => x.mtime >= since)) {
     const events = createReader(s.log)();
