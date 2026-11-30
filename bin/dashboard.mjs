@@ -71,7 +71,7 @@ export function card(state, now = Date.now()) {
     id: state.id, harness: state.harness, title: titleOf(state), repo: state.cwd ? basename(state.cwd) : null, branch: state.branch,
     live: live(state, now), ...standing(state, now), trouble: trouble(state, now), last: state.last, started: state.started,
     doing: doing ? `${doing.name} ${doing.target}` : null, says: state.says?.text.replace(/\s+/g, ' ').slice(0, 200) || null,
-    cost: state.cost, context: contextOf(state), agents: { running: agents.filter((a) => a.status === 'running').length, total: agents.length },
+    cost: state.cost, context: contextOf(state), agents: { running: live(state, now) ? agents.filter((a) => a.status === 'running').length : 0, total: agents.length },
     files: state.files.size, tools: state.tools,
   };
 }

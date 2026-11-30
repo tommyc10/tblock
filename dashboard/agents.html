@@ -72,7 +72,8 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px soli
 @media (max-width: 820px) {
   .body { grid-template-columns: minmax(0, 1fr); }
   .rail { position: static; max-height: none; padding: 12px 0 4px; border-bottom: 1px solid var(--line); }
-  .rail .group { display: flex; gap: 8px; overflow-x: auto; padding: 0 16px 10px; scroll-snap-type: x mandatory; }
+  .rail .group { display: flex; gap: 8px; overflow-x: auto; padding: 0 16px 10px; scroll-snap-type: x mandatory; scroll-padding: 0 16px; scrollbar-width: none; }
+  .rail .group::-webkit-scrollbar { display: none; }
   .rail .group-h { padding: 6px 16px 8px; }
   .rail .card { flex: 0 0 min(260px, 78vw); scroll-snap-align: start; box-shadow: 0 0 0 1px var(--line); }
   .rail .keys { display: none; }
@@ -96,6 +97,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px soli
 .card .d { grid-column: 2; font: 400 11.5px var(--mono); color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
 .card.waiting .d { color: var(--wait); }
 .card.trouble .d { color: var(--fail); }
+.card.trouble.warn .d { color: var(--wait); }
 .card.quiet .t, .card.ended .t { font-weight: 450; color: var(--ink-2); }
 .card .num { position: absolute; right: 10px; top: 10px; font: 400 10px var(--mono); color: var(--ink-3); opacity: 0; transition: opacity .2s; }
 .card:hover .num, .card[aria-current="true"] .num { opacity: 1; }
@@ -245,7 +247,8 @@ h2 .aside { font-weight: 400; color: var(--ink-3); font-size: 12px; }
 .big { font: 450 34px/1 var(--sans); letter-spacing: -.035em; font-variant-numeric: tabular-nums; display: block; margin: 8px 0 4px; }
 .sub { font: 400 11.5px var(--mono); color: var(--ink-3); }
 .gauge { margin: 26px 0 6px; }
-.gauge .lbl { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+.gauge .lbl { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 8px; }
+.gauge .sub { display: block; margin-top: 7px; }
 .gauge .lbl .mono { font-size: 11.5px; color: var(--ink-2); }
 .gauge .bar2 { height: 6px; border-radius: 3px; background: var(--wash); overflow: hidden; box-shadow: inset 0 0 0 1px var(--line); }
 .gauge .fill { height: 100%; border-radius: 3px; background: var(--mark); transform-origin: left; transition: width .8s var(--settle), background .4s; }
@@ -326,6 +329,7 @@ h2 .aside { font-weight: 400; color: var(--ink-3); font-size: 12px; }
       <div class="gauge" id="gauge" hidden>
         <div class="lbl"><span class="eyebrow">Context</span><span class="mono" id="ctx"></span></div>
         <div class="bar2"><div class="fill" id="ctxFill" style="width:0"></div></div>
+        <span class="sub" id="ctxSub"></span>
       </div>
       <div class="meta">
         <div class="row"><span>Harness</span><span id="mHarness">·</span></div>
@@ -366,8 +370,10 @@ function prose(text = '') {
   return String(text).replace(/```[\s\S]*?```/g, '').split(/\n\s*\n/).map((para) => {
     const lines = para.split('\n').filter((l) => l.trim() && !/^\s*\|/.test(l));
     if (!lines.length) return '';
-    if (lines.every((l) => /^\s*([-*]|\d+\.)\s+/.test(l))) return `<ul>${lines.map((l) => `<li>${inline(l.replace(/^\s*([-*]|\d+\.)\s+/, ''))}</li>`).join('')}</ul>`;
-    return `<p>${lines.map((l) => inline(l.replace(/^#+\s*/, ''))).join(' ')}</p>`;
+    const bullet = /^\s*([-*]|\d+\.)\s+/;
+    const runs = [];
+    for (const l of lines) { const isB = bullet.test(l); if (runs.at(-1)?.isB === isB) runs.at(-1).lines.push(l); else runs.push({ isB, lines: [l] }); }
+    return runs.map((r) => (r.isB ? `<ul>${r.lines.map((l) => `<li>${inline(l.replace(bullet, ''))}</li>`).join('')}</ul>` : `<p>${r.lines.map((l) => inline(l.replace(/^#+\s*/, ''))).join(' ')}</p>`)).join('');
   }).join('');
 }
 // A harness notice ("<task-notification>…") reads as what woke the agent, not as raw tags.
@@ -463,7 +469,7 @@ const GROUPS = [
 ];
 function detailOf(s, now) {
   if (s.trouble) return s.trouble.text;
-  if (s.phase === 'working') return s.agents.running ? `${plural(s.agents.running, 'agent')} running · ${brief(now - s.since)}` : s.doing ? `→ ${s.doing}` : `thinking · ${brief(now - s.since)}`;
+  if (s.phase === 'working') return s.agents.running ? `${plural(s.agents.running, 'agent')} running · ${brief(now - s.since)}` : s.doing ? `→ ${s.doing}` : `working ${brief(now - s.since)}`;
   if (s.phase === 'waiting') return `waiting ${brief(now - s.since)}${s.says ? ` · “${s.says}”` : ''}`;
   return `${brief(now - (s.last || s.mtime))} ago${s.cost >= 0.005 ? ` · ${money(s.cost)}` : ''}${s.files ? ` · ${plural(s.files, 'file')}` : ''}`;
 }
@@ -478,6 +484,8 @@ async function loadSessions() {
   announce(next);
   sessions = next;
   drawRail();
+  // A stream the server refused (no sessions yet) stays closed, so open it once there is one to show.
+  if (es?.readyState === EventSource.CLOSED && sessions.length) connect(sessions.some((s) => s.id === current) ? current : sessions[0].id);
 }
 function drawRail() {
   const now = Date.now();
@@ -503,12 +511,15 @@ function drawRail() {
   }
   order.forEach((s, i) => {
     const b = cardEls.get(s.id); if (!b) return;
-    b.className = `card ${s.phase}${s.trouble ? ' trouble' : ''}`;
+    b.className = `card ${s.phase}${s.trouble ? ` trouble ${s.trouble.level}` : ''}`;
     b.setAttribute('aria-current', String(s.id === current));
     const html = `<span class="mk">${markOf(s)}</span><span class="t">${esc(s.title)}</span><span class="w">${esc([whereOf(s), s.harness === 'copilot' ? 'copilot' : 'claude'].filter(Boolean).join(' · '))}</span><span class="d">${esc(detailOf(s, now))}</span>${i < 9 ? `<span class="num">${i + 1}</span>` : ''}`;
     if (b.innerHTML !== html) b.innerHTML = html;
     b.setAttribute('aria-label', `${s.title}. ${PHASE[s.phase]?.label || ''}. ${detailOf(s, now)}`);
   });
+  // On a phone each group is a sideways strip, so bring the open session into its strip's view.
+  const open = cardEls.get(current), strip = open?.parentElement;
+  if (open && strip.scrollWidth > strip.clientWidth && strip.dataset.at !== current) { strip.dataset.at = current; strip.scrollLeft = open.offsetLeft - strip.offsetLeft - 16; }
   const n = (p) => sessions.filter(p).length;
   const waiting = n((s) => s.phase === 'waiting'), working = n((s) => s.phase === 'working'), failing = n((s) => s.live && s.trouble?.level === 'fail');
   $('tally').innerHTML = [waiting && `<span class="w"><b>${waiting}</b> need${waiting === 1 ? 's' : ''} you</span>`, working && `<span class="r"><b>${working}</b> working</span>`, failing && `<span class="f"><b>${failing}</b> in trouble</span>`, `<span class="x">${plural(sessions.length, 'session')}</span>`].filter(Boolean).join('');
@@ -557,7 +568,8 @@ function connect(id) {
   $('says').classList.remove('open'); $('ask').classList.remove('open');
   drawRail();
   es = new EventSource('/api/stream' + (id ? '?id=' + encodeURIComponent(id) : ''));
-  es.onmessage = (m) => { S = JSON.parse(m.data); if (!current) { current = S.id; drawRail(); } render(); };
+  // The URL may hold only an id's first characters; the stream answers with the full one.
+  es.onmessage = (m) => { S = JSON.parse(m.data); if (current !== S.id) { current = S.id; history.replaceState(null, '', '/agents?id=' + encodeURIComponent(S.id)); drawRail(); } render(); };
   es.onerror = () => {
     if (!S) { $('blank').hidden = false; $('live').hidden = true; $('blank').innerHTML = sessions.length || !current ? '<b>No session to show</b>Start Claude Code or Copilot, then pick it from the list.' : '<b>Reconnecting…</b>'; }
     else $('phase').innerHTML = '<span class="spin"></span>Reconnecting…';
@@ -690,20 +702,21 @@ function render() {
   $('gauge').hidden = !c;
   if (c) {
     const frac = c.window ? c.used / c.window : null;
-    $('ctx').textContent = [frac != null ? `${count(c.used)} / ${count(c.window)} · ${Math.round(frac * 100)}%` : `${count(c.used)} tokens`, c.compactions && `compacted ×${c.compactions}`].filter(Boolean).join(' · ');
+    $('ctx').textContent = frac != null ? `${count(c.used)} / ${count(c.window)} · ${Math.round(frac * 100)}%` : `${count(c.used)} tokens`;
+    $('ctxSub').textContent = [c.compactions && `compacted ${c.compactions === 1 ? 'once' : `${c.compactions} times`}`, frac >= 0.9 ? 'nearly full, it will compact soon' : frac >= 0.7 && 'filling up'].filter(Boolean).join(' · ');
     $('ctxFill').style.width = `${Math.max(1, Math.round((frac ?? 1) * 100))}%`;
     $('gauge').classList.toggle('hot', frac >= 0.7 && frac < 0.9); $('gauge').classList.toggle('full', frac >= 0.9);
   }
 
   const runningFor = (agent) => S.running.filter((r) => r.agent === agent).sort((a, b) => b.at - a.at)[0];
   const rows = [{ key: 'main', label: 'main agent', chip: [S.model, S.effort].filter(Boolean).join(' @ ') || 'session', running: S.busy && !S.ended, started: S.started, end: S.live ? null : S.last, agent: 'main' }]
-    .concat(S.agents.map((a) => ({ key: a.key, label: a.name, chip: [a.model, a.effort].filter(Boolean).join(' @ ') || a.display || 'subagent', running: a.status === 'running', failed: a.status === 'failed', started: a.started, end: a.duration != null ? a.started + a.duration : null, agent: a.name })));
+    .concat(S.agents.map((a) => ({ key: a.key, label: a.name, chip: [a.model, a.effort].filter(Boolean).join(' @ ') || a.display || 'subagent', running: a.status === 'running' && S.live, unclosed: a.status === 'running' && !S.live, failed: a.status === 'failed', started: a.started, end: a.duration != null ? a.started + a.duration : null, agent: a.name })));
   rows.forEach((r) => {
     const L = lane(r.key, r);
     L.name.textContent = r.label; L.chip.textContent = r.chip;
     L.el.classList.toggle('running', r.running); L.el.classList.toggle('finished', !r.running && r.key !== 'main'); L.el.classList.toggle('failed', !!r.failed);
     const stop = r.running ? now : (r.end || S.last || now);
-    L.state.innerHTML = r.running ? `<span class="spin"></span>${fmt(stop - r.started)}` : r.key === 'main' ? (S.phase === 'waiting' ? 'your turn' : S.phase) : `${svg('<path d="M3.5 8.5l3 3 6-7"/>', 'check')}${fmt(stop - r.started)}`;
+    L.state.innerHTML = r.running ? `<span class="spin"></span>${fmt(stop - r.started)}` : r.unclosed ? 'never reported back' : r.key === 'main' ? (S.phase === 'waiting' ? 'your turn' : S.phase) : `${svg('<path d="M3.5 8.5l3 3 6-7"/>', 'check')}${fmt(stop - r.started)}`;
     const live = runningFor(r.agent), last = S.lastBy[r.agent];
     if (live) setNow(L, `${esc(live.name)} <b>${esc(live.target)}</b>`, 'r' + live.at + live.target);
     else if (last) setNow(L, `${esc(last.tool)} <b>${esc(last.text)}</b>`, 'l' + last.at + last.text);
@@ -712,7 +725,7 @@ function render() {
     const calls = S.activity.filter((x) => x.agent === r.agent && x.at && x.kind !== 'say');
     if (L.nTicks !== calls.length) { L.ticks.querySelectorAll('i').forEach((i) => i.remove()); calls.forEach((x) => { const i = document.createElement('i'); i.style.left = `calc(${Math.min(100, Math.max(0, ((x.at - t0) / span) * 100))}% - 1px)`; L.ticks.append(i); }); L.nTicks = calls.length; }
   });
-  const subRunning = S.agents.filter((a) => a.status === 'running').length;
+  const subRunning = S.live ? S.agents.filter((a) => a.status === 'running').length : 0;
   $('aAside').textContent = S.agents.length ? `${subRunning} running · ${S.agents.length} spawned` : 'no subagents yet';
 
   drawStory(now);
