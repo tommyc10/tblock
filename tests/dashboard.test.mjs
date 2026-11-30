@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createDashboard, serialise } from '../bin/dashboard.mjs';
+import { card, createDashboard, serialise } from '../bin/dashboard.mjs';
 import { applyEvent, createState } from '../bin/watch.mjs';
 import { CLAUDE_DEMO_ID, claudeSessionRecords, writeClaudeSession } from './fixtures/watch-claude-session.mjs';
 
@@ -53,6 +53,41 @@ test('the session state names it by the prompt a person typed, not a harness not
   assert.equal(s.lastBy['Build export'].text, 'npm test');
 });
 
+test('a session says where it stands: working, then your turn with what it answered, then quiet', () => {
+  const state = createState('abc12345', null);
+  const t0 = Date.parse('2026-11-29T10:00:00Z');
+  const at = (s) => new Date(t0 + s * 1000).toISOString();
+  applyEvent(state, { type: 'session.start', timestamp: at(0), data: { startTime: at(0), context: { cwd: '/w/shop', branch: 'feat' } } });
+  applyEvent(state, { type: 'user.message', timestamp: at(1), data: { content: '/tblock:tblock-mode add a CSV export' } });
+  applyEvent(state, { type: 'assistant.turn_start', timestamp: at(1), data: {} });
+  applyEvent(state, { type: 'assistant.message', timestamp: at(2), data: { content: 'Reading the export code first.' } });
+  for (const [i, path] of ['a.ts', 'b.ts', 'c.ts'].entries()) {
+    applyEvent(state, { type: 'tool.execution_start', timestamp: at(3 + i), data: { toolCallId: `r${i}`, toolName: 'Read', arguments: { file_path: path } } });
+    applyEvent(state, { type: 'tool.execution_complete', timestamp: at(3 + i), data: { toolCallId: `r${i}`, success: true } });
+  }
+  applyEvent(state, { type: 'tool.execution_start', timestamp: at(7), data: { toolCallId: 'b1', toolName: 'Bash', arguments: { command: 'npm test' } } });
+  const working = serialise(state, t0 + 8000);
+  assert.equal(working.phase, 'working');
+  assert.equal(working.since, t0 + 1000, 'working since the turn began');
+  assert.equal(working.title, '/tblock-mode add a CSV export', 'the plugin prefix is dropped from a slash-command title');
+  assert.deepEqual(working.steps.map((x) => [x.kind, x.tool, x.times]), [['say', 'says', 1], ['read', 'Read', 3], ['shell', 'Bash', 1]], 'three reads fold into one step');
+  assert.deepEqual(working.steps[1].calls.map((c) => c.text), ['a.ts', 'b.ts', 'c.ts'], 'a folded step keeps each call');
+  assert.equal(card(state, t0 + 8000).doing, 'Bash npm test', 'the rail says what the main agent is running');
+
+  applyEvent(state, { type: 'tool.execution_complete', timestamp: at(9), data: { toolCallId: 'b1', success: true } });
+  applyEvent(state, { type: 'assistant.message', timestamp: at(10), data: { content: 'Added the export and its test.' } });
+  applyEvent(state, { type: 'assistant.turn_end', timestamp: at(10), data: {} });
+  applyEvent(state, { type: 'user.message', timestamp: at(20), data: { content: 'now a JSON one' } });
+  applyEvent(state, { type: 'assistant.turn_end', timestamp: at(21), data: {} });
+  const waiting = serialise(state, t0 + 60_000);
+  assert.equal(waiting.phase, 'waiting');
+  assert.equal(waiting.since, t0 + 21_000, 'waiting since the turn ended');
+  assert.deepEqual(waiting.turns.map((t) => [t.prompt, t.tools, t.answer]), [['/tblock:tblock-mode add a CSV export', 4, 'Added the export and its test.'], ['now a JSON one', 0, null]], 'an earlier turn closes on its answer');
+
+  const quiet = card(state, t0 + 30 * 60_000);
+  assert.deepEqual([quiet.phase, quiet.live, quiet.repo, quiet.branch], ['quiet', false, 'shop', 'feat'], 'no events for ten minutes reads as quiet');
+});
+
 test('the server serves both pages, lists sessions, and streams a session with its agents', async () => {
   const { claudeHome, copilotHome } = homes();
   const { server, base } = await serve({ claudeHome, copilotHome });
@@ -64,6 +99,8 @@ test('the server serves both pages, lists sessions, and streams a session with i
     }
     const sessions = await (await fetch(base + '/api/sessions')).json();
     assert.deepEqual(sessions.map((s) => [s.id, s.harness, s.live]), [[CLAUDE_DEMO_ID, 'claude-code', true]]);
+    assert.match(sessions[0].title, /add a severity filter/, 'the rail names each session without opening it');
+    assert.ok(['working', 'waiting'].includes(sessions[0].phase), sessions[0].phase);
     const snap = await firstEvent(`${base}/api/stream?id=${CLAUDE_DEMO_ID.slice(0, 8)}`);
     assert.equal(snap.id, CLAUDE_DEMO_ID);
     assert.equal(snap.harness, 'claude-code');
