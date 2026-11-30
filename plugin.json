@@ -1,6 +1,6 @@
 {
   "name": "tblock",
-  "version": "0.26.0",
+  "version": "0.27.0",
   "description": "Rigorous agent workflows for Claude Code and GitHub Copilot. Go deep first, then go fast.",
   "author": {
     "name": "Tommy Clark"
