@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap">
+<script>try { const t = localStorage.getItem('tblock-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch {}</script>
 <style>
 /* One quiet column. Hairlines separate, ink marks carry the data, one accent for "now". */
 :root {
@@ -417,8 +418,9 @@ async function load() {
 load();
 setInterval(load, 60000);
 
-// theme toggle
-$('theme').addEventListener('click', () => { const r = document.documentElement; const dark = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; r.dataset.theme = dark ? 'light' : 'dark'; });
+// theme toggle, shared with the other page through localStorage
+$('theme').addEventListener('click', () => { const r = document.documentElement; const dark = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; r.dataset.theme = dark ? 'light' : 'dark'; try { localStorage.setItem('tblock-theme', r.dataset.theme); } catch {} });
+addEventListener('storage', (e) => { if (e.key === 'tblock-theme' && (e.newValue === 'light' || e.newValue === 'dark')) document.documentElement.dataset.theme = e.newValue; });
 
 </script>
 </body>

@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap">
+<script>try { const t = localStorage.getItem('tblock-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch {}</script>
 <style>
 /* A replay of one punch it run: toolbar, tickets, agent lanes, activity. Springs everywhere, no overshoot. */
 :root {
@@ -71,6 +72,8 @@ body { background: var(--paper); color: var(--ink); font: 400 13px/1.5 var(--san
 .seg button { position: relative; z-index: 1; appearance: none; border: 0; background: none; font: 500 11.5px var(--mono); color: var(--ink-3); padding: 5px 9px; border-radius: 8px; cursor: pointer; transition: color .25s; }
 .seg button[aria-pressed="true"] { color: var(--ink); }
 .seg .thumb { position: absolute; top: 2px; bottom: 2px; border-radius: 8px; background: var(--sheet); box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 0 0 1px var(--line); transition: left .5s var(--settle), width .5s var(--settle); }
+.theme { appearance: none; border: 0; background: none; color: var(--ink-3); font: inherit; font-size: 14px; cursor: pointer; padding: 2px; border-radius: 4px; transition: color .2s; flex: none; }
+.theme:hover { color: var(--ink); }
 button:focus-visible { outline: 2px solid var(--run); outline-offset: 2px; }
 .scrub { position: relative; height: 18px; cursor: pointer; touch-action: none; }
 .scrub .track { position: absolute; left: 0; right: 0; top: 8px; height: 2px; border-radius: 1px; background: var(--line-2); }
@@ -201,6 +204,7 @@ h2 .aside { font-weight: 400; color: var(--ink-3); font-size: 12px; }
       </div>
       <span class="statepill" id="status"></span>
       <span class="time" id="time"></span>
+      <button class="theme" id="theme" type="button" aria-label="Switch theme">◐</button>
     </div>
   </div>
   <div class="body">
@@ -366,6 +370,9 @@ barH(); addEventListener('resize', barH);
 setInterval(render, 1000);
 connect(current);
 loadSessions();
+// theme toggle, shared with the other page through localStorage
+$('theme').addEventListener('click', () => { const r = document.documentElement; const dark = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; r.dataset.theme = dark ? 'light' : 'dark'; try { localStorage.setItem('tblock-theme', r.dataset.theme); } catch {} });
+addEventListener('storage', (e) => { if (e.key === 'tblock-theme' && (e.newValue === 'light' || e.newValue === 'dark')) document.documentElement.dataset.theme = e.newValue; });
 </script>
 </body>
 </html>
