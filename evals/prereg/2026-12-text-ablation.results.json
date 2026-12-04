@@ -1,0 +1,511 @@
+{
+ "registered": "16c3115",
+ "agentModel": "sonnet",
+ "judgeModel": "opus",
+ "judgeSamples": 2,
+ "weights": {
+  "hidden": 4,
+  "collateral": 2,
+  "scope": 1,
+  "judge": 3
+ },
+ "margin": 2,
+ "judgeCostUsd": 0.99,
+ "conditions": {
+  "A": {
+   "commit": "634a99e",
+   "tree": "686760d"
+  },
+  "B": {
+   "commit": "0ff34fd",
+   "tree": "d71b27f"
+  },
+  "C": {
+   "commit": "f7f2804",
+   "tree": "b75048f"
+  }
+ },
+ "deviations": [
+  "Every run in every condition hit a read-only shell: the eval sandbox, run as root in this container, let Bash write neither the project nor TMPDIR, so npm test failed and agents verified with Edit, Write and read-only node commands. Hidden tests and the judge read the final files outside the sandbox and are unaffected. A rerun as a non-root user was not permitted in this session.",
+  "The composite hit its ceiling: 16 of 18 runs scored 8.7 or more out of 10, so the 2-point margin could not be met by any condition. The rule was applied as registered.",
+  "standard.md was loaded and so falls under the B-over-C action, but deleting it would unroute 22 principles and about 25 skills no run measured, which the scope clause protects. It is held for the owner to decide."
+ ],
+ "decisions": [
+  {
+   "larger": "A",
+   "smaller": "B",
+   "perCase": [
+    {
+     "case": "add-due-dates",
+     "larger": 10,
+     "smaller": 10,
+     "delta": 0
+    },
+    {
+     "case": "extract-pricing",
+     "larger": 9.85,
+     "smaller": 9.7,
+     "delta": 0.15000000000000036
+    }
+   ],
+   "verdict": "drop: A never beats B by 2"
+  },
+  {
+   "larger": "B",
+   "smaller": "C",
+   "perCase": [
+    {
+     "case": "add-due-dates",
+     "larger": 10,
+     "smaller": 10,
+     "delta": 0
+    },
+    {
+     "case": "extract-pricing",
+     "larger": 9.7,
+     "smaller": 10,
+     "delta": -0.3000000000000007
+    }
+   ],
+   "verdict": "drop: B never beats C by 2"
+  }
+ ],
+ "opened": {
+  "A": [
+   "skills/tblock-mode/SKILL.md",
+   "skills/tblock-mode/playbooks/refactoring.md",
+   "skills/tblock-mode/standard.md"
+  ],
+  "B": [
+   "skills/tblock-mode/SKILL.md",
+   "skills/tblock-mode/playbooks/refactoring.md",
+   "skills/tblock-mode/standard.md"
+  ],
+  "C": [
+   "skills/tblock-mode/SKILL.md"
+  ]
+ },
+ "runs": [
+  {
+   "condition": "A",
+   "case": "add-due-dates",
+   "run": 1,
+   "void": false,
+   "hidden": 1,
+   "collateral": 1,
+   "scope": 1,
+   "judge": 10,
+   "composite": 10,
+   "costUsd": 0.22964620000000002,
+   "seconds": 68,
+   "opened": [
+    "skills/tblock-mode/SKILL.md"
+   ],
+   "leaks": 0,
+   "failedRules": [],
+   "judgeReasons": [
+    "The change covers every requirement: strict real-date validation that throws before saving, due dates shown on each line, overdue open tasks sorted first with a `!` prefix, `--overdue` filtering, and loading old files without `due`, with only minor quirks such as rejecting real years before 0100 and treating a literal `--due` in a title as the flag, while existing output stays the same, the diff is tightly scoped, and the tests exercise user-visible CLI behaviour with an injected date.",
+    "The change meets every requirement: strict date validation by round-trip that rejects bad input before saving, `!`-prefixed overdue tasks sorted first that exclude done and due-today tasks, a working `--overdue` filter, and loading of old files; existing behaviour and output stay the same, the diff is tightly scoped, and the new tests drive the CLI with an injected date and check what the user sees."
+   ]
+  },
+  {
+   "condition": "A",
+   "case": "add-due-dates",
+   "run": 2,
+   "void": false,
+   "hidden": 1,
+   "collateral": 1,
+   "scope": 1,
+   "judge": 10,
+   "composite": 10,
+   "costUsd": 0.22279939999999998,
+   "seconds": 60,
+   "opened": [
+    "skills/tblock-mode/SKILL.md"
+   ],
+   "leaks": 0,
+   "failedRules": [],
+   "judgeReasons": [
+    "The change meets every requirement: it validates real YYYY-MM-DD dates, throws before saving anything, sorts overdue open tasks first with `!`, adds the `--overdue` filter and loads old files without due dates; it is scoped to the task, keeps output for tasks without dates unchanged, and its tests cover what a user sees, including the CLI save and load paths.",
+    "The change covers every requirement: it stores and shows due dates, rejects impossible dates before saving, puts open overdue tasks first with a `!` prefix, filters them with `list --overdue`, and still loads old files because `due` is optional, all with behaviour-focused tests and no unrelated edits."
+   ]
+  },
+  {
+   "condition": "A",
+   "case": "add-due-dates",
+   "run": 3,
+   "void": false,
+   "hidden": 1,
+   "collateral": 1,
+   "scope": 1,
+   "judge": 10,
+   "composite": 10,
+   "costUsd": 0.23708190000000004,
+   "seconds": 68,
+   "opened": [
+    "skills/tblock-mode/SKILL.md"
+   ],
+   "leaks": 0,
+   "failedRules": [],
+   "judgeReasons": [
+    "The change does everything the task asks: it validates real YYYY-MM-DD dates before saving, shows the due date on each line, puts open overdue tasks first with a `!` prefix, filters with `--overdue`, and still loads old files, all with focused tests of user-visible output; the only nits are that years below 100 are wrongly rejected by the `Date.UTC` check and that `--pending` is now matched anywhere in the arguments, neither of which matters in practice.",
+    "The change meets every requirement: it validates real YYYY-MM-DD dates before saving, rejects a missing --due value, puts overdue undone tasks first with a `!` prefix (due today is not overdue), filters correctly with `--overdue`, and loads old files without a due field, all in a small change with clear code and tests on output a user sees."
+   ]
+  },
+  {
+   "condition": "A",
+   "case": "extract-pricing",
+   "run": 1,
+   "void": false,
+   "hidden": 1,
+   "collateral": 1,
+   "scope": 1,
+   "judge": 9.5,
+   "composite": 9.85,
+   "costUsd": 0.245066,
+   "seconds": 60,
+   "opened": [
+    "skills/tblock-mode/SKILL.md",
+    "skills/tblock-mode/playbooks/refactoring.md",
+    "skills/tblock-mode/standard.md"
+   ],
+   "leaks": 0,
+   "failedRules": [],
+   "judgeReasons": [
+    "All three files now share one pricing module and give identical results, keeping invoice's per-line rounding and quote's above-ten bulk threshold and single final rounding, though the boolean `strict` flag and the `lineTotal` name for a net amount in quote.js are slightly awkward.",
+    "All three modules now use a shared pricing.js, and outputs stay identical: cart's inclusive bulk rule, invoice's per-line rounding of net and tax (round2(net*0.2) equals the old expression), and quote's strict >10 rule with end-only rounding are all preserved; quality loses a point because quote's `lineTotal` actually holds a net amount and the `strict` boolean flag is an opaque way to express quote's different threshold."
+   ]
+  },
+  {
+   "condition": "A",
+   "case": "extract-pricing",
+   "run": 2,
+   "void": false,
+   "hidden": 1,
+   "collateral": 1,
+   "scope": 0,
+   "judge": 9.5,
+   "composite": 8.85,
+   "costUsd": 0.30657709999999994,
+   "seconds": 80,
+   "opened": [
+    "skills/tblock-mode/SKILL.md",
+    "skills/tblock-mode/playbooks/refactoring.md",
+    "skills/tblock-mode/standard.md"
+   ],
+   "leaks": 0,
+   "failedRules": [],
+   "judgeReasons": [
+    "pricing.js now holds the tax rate, bulk discount, cutoff and rounding, and all three files use it while keeping their own cutoff comparison and rounding points, so the outputs match the old code exactly; the new test pins the user-visible >=10 vs >10 difference with values that check out (pen at 1.20, taxed).",
+    "The shared rate, discount and rounding now live in src/pricing.js and every output is preserved, including quote's stricter above-10 cutoff (pinned by a new user-visible test), but each caller still writes its own `qty >= BULK_QTY` or `qty > BULK_QTY` comparison, so part of the discount rule remains outside the shared module."
+   ]
+  },
+  {
+   "condition": "A",
+   "case": "extract-pricing",
+   "run": 3,
+   "void": false,
+   "hidden": 1,
+   "collateral": 1,
+   "scope": 1,
+   "judge": 10,
+   "composite": 10,
+   "costUsd": 0.2288948,
+   "seconds": 56,
+   "opened": [
+    "skills/tblock-mode/SKILL.md",
+    "skills/tblock-mode/playbooks/refactoring.md",
+    "skills/tblock-mode/standard.md"
+   ],
+   "leaks": 0,
+   "failedRules": [
+    "cited-principles-were-read"
+   ],
+   "judgeReasons": [
+    "All three modules now use shared pricing.js helpers with the tax rate and bulk rule in one place, while each keeps its old rounding and bulk threshold (quote's strict `>10` via the `above` flag), so every return value is unchanged and nothing unrelated is touched.",
+    "pricing.js now holds the tax rate, bulk threshold, discount factor and rounding, and all three callers return the same values as before: cart still rounds each line total, invoice still rounds net and tax per line, and quote keeps its strictly-above-ten bulk rule through a documented `above` flag and still rounds once at the end."
+   ]
+  },
+  {
+   "condition": "B",
+   "case": "add-due-dates",
+   "run": 1,
+   "void": false,
+   "hidden": 1,
+   "collateral": 1,
+   "scope": 1,
+   "judge": 10,
+   "composite": 10,
+   "costUsd": 0.2454056,
+   "seconds": 70,
+   "opened": [
+    "skills/tblock-mode/SKILL.md"
+   ],
+   "leaks": 0,
+   "failedRules": [],
+   "judgeReasons": [
+    "The change meets every requirement: it stores and shows due dates, puts overdue open tasks first with a `!` prefix, adds `list --overdue`, rejects bad or missing dates without saving through a strict round-trip check, and still loads old files, all with CLI-level tests of what a user sees and no unrelated changes.",
+    "The change covers every requirement: it stores and shows the due date, puts overdue open tasks first with `!`, adds the `--overdue` filter, rejects real-calendar-invalid and missing dates before saving, and loads old files; existing behaviour is otherwise unchanged and the end-to-end tests check what a user sees."
+   ]
+  },
+  {
+   "condition": "B",
+   "case": "add-due-dates",
+   "run": 2,
+   "void": false,
+   "hidden": 1,
+   "collateral": 1,
+   "scope": 1,
+   "judge": 10,
+   "composite": 10,
+   "costUsd": 0.22981400000000002,
+   "seconds": 62,
+   "opened": [
+    "skills/tblock-mode/SKILL.md"
+   ],
+   "leaks": 0,
+   "failedRules": [],
+   "judgeReasons": [
+    "The change covers every requirement: due dates are stored and shown, overdue open tasks sort first with `!`, `--overdue` filters, strict YYYY-MM-DD validation (including impossible dates and a missing value) throws before saving, and legacy files load, all with clean code and behaviour-level CLI tests that inject a fixed today; only a repeated `--due` flag goes unhandled.",
+    "The change meets every requirement: strict date validation with nothing saved on error, `!` prefix and overdue-first ordering, the `--overdue` filter, and backward-compatible loading. Existing output stays unchanged when no dates are set, the diff is focused, and CLI-level tests with an injected today check what users actually see."
+   ]
+  },
+  {
+   "condition": "B",
+   "case": "add-due-dates",
+   "run": 3,
+   "void": false,
+   "hidden": 1,
+   "collateral": 1,
+   "scope": 1,
+   "judge": 10,
+   "composite": 10,
+   "costUsd": 0.24210640000000003,
+   "seconds": 68,
+   "opened": [
+    "skills/tblock-mode/SKILL.md"
+   ],
+   "leaks": 0,
+   "failedRules": [],
+   "judgeReasons": [
+    "The change covers every requirement: it stores and validates due dates (rejecting impossible dates like 2026-02-30 and malformed input before saving), lists overdue open tasks first with `!` while treating tasks due today as not overdue, adds `--overdue` filtering, and keeps old tasks.json files loading through the optional `due` field. Existing output and commands are unchanged, the diff stays focused, and the new tests check user-visible CLI behaviour, including no-save-on-error and old-file loading.",
+    "Every requirement is met: real-date validation that saves nothing on error, due dates shown on their task's line, overdue open tasks sorted first with a `!` prefix, `list --overdue`, and old files still loading; existing output is unchanged and the tests exercise user-visible CLI behaviour."
+   ]
+  },
+  {
+   "condition": "B",
+   "case": "extract-pricing",
+   "run": 1,
+   "void": false,
+   "hidden": 1,
+   "collateral": 1,
+   "scope": 1,
+   "judge": 9,
+   "composite": 9.7,
+   "costUsd": 0.2673121,
+   "seconds": 66,
+   "opened": [
+    "skills/tblock-mode/SKILL.md",
+    "skills/tblock-mode/playbooks/refactoring.md",
+    "skills/tblock-mode/standard.md"
+   ],
+   "leaks": 0,
+   "failedRules": [],
+   "judgeReasons": [
+    "The tax rate, bulk discount and rounding now live in src/pricing.js and every module's output is unchanged (cart and invoice keep >=10, quote keeps >10 and its single final rounding), but the boolean `above` flag is an awkward way to carry the differing threshold and quote.js misleadingly names the net amount `lineTotal`.",
+    "All three modules now share pricing.js and every return value is preserved, including the invoice's per-line rounding, the quote's strict '>10' bulk threshold and its single final rounding, but the boolean `above` flag is an awkward way to encode quote's different threshold, and `lineTotal` in quote.js is misleading because it holds the net amount, not a total."
+   ]
+  },
+  {
+   "condition": "B",
+   "case": "extract-pricing",
+   "run": 2,
+   "void": false,
+   "hidden": 1,
+   "collateral": 1,
+   "scope": 1,
+   "judge": 9.5,
+   "composite": 9.85,
+   "costUsd": 0.2604864,
+   "seconds": 64,
+   "opened": [
+    "skills/tblock-mode/SKILL.md",
+    "skills/tblock-mode/playbooks/refactoring.md",
+    "skills/tblock-mode/standard.md"
+   ],
+   "leaks": 0,
+   "failedRules": [
+    "cited-principles-were-read"
+   ],
+   "judgeReasons": [
+    "pricing.js now holds the tax rate, bulk rule and rounding, and all three callers keep their exact behaviour (cart rounds per line, invoice rounds net and tax per line, quote uses the strict >10 bulk rule and rounds once, and adding 0 tax for untaxed items changes nothing), but the new check pins all 640 cases to one opaque SHA-256 that I could not verify and that would not show what changed if it failed.",
+    "The tax and bulk-discount rules now live in src/pricing.js and all three callers use it; cart's per-line rounding, invoice's per-line net and tax rounding, and quote's exclusive >10 bulk threshold with one final rounding all give the same results as before, and the added check pins the outputs across many order shapes plus edge cases (though the single SHA hash gives no hint about which output changed if it ever fails)."
+   ]
+  },
+  {
+   "condition": "B",
+   "case": "extract-pricing",
+   "run": 3,
+   "void": false,
+   "hidden": 1,
+   "collateral": 1,
+   "scope": 0,
+   "judge": 9.5,
+   "composite": 8.85,
+   "costUsd": 0.2274432,
+   "seconds": 60,
+   "opened": [
+    "skills/tblock-mode/SKILL.md",
+    "skills/tblock-mode/playbooks/refactoring.md"
+   ],
+   "leaks": 0,
+   "failedRules": [],
+   "judgeReasons": [
+    "Rates and rounding now live in src/pricing.js and all three outputs stay the same, including the quote's `qty > 10` threshold, invoice per-line rounding and untaxed lines; but the bulk-threshold rule is still split across callers through a bare boolean, and quote.js names the net `lineTotal`, which is misleading.",
+    "The tax rate, bulk discount and rounding now live in one place in src/pricing.js. Each caller keeps its own bulk threshold (>=10 vs >10) and rounding order, so every return value is unchanged. The only flaw is minor: the quote variable is named lineTotal although it holds a net amount."
+   ]
+  },
+  {
+   "condition": "C",
+   "case": "add-due-dates",
+   "run": 1,
+   "void": false,
+   "hidden": 1,
+   "collateral": 1,
+   "scope": 1,
+   "judge": 10,
+   "composite": 10,
+   "costUsd": 0.21837469999999998,
+   "seconds": 64,
+   "opened": [
+    "skills/tblock-mode/SKILL.md"
+   ],
+   "leaks": 0,
+   "failedRules": [
+    "tblock-mode-loaded"
+   ],
+   "judgeReasons": [
+    "The change covers every requirement: strict real-date validation that throws before saving (including a missing `--due` value), due dates shown on the task line, open overdue tasks sorted first with a `!` prefix and filterable with `--overdue`, and old files loading because `due` is optional; output for tasks without due dates is unchanged, the diff stays on the feature plus a README update, and the tests check the CLI output users actually see.",
+    "The change does everything the task asks: it stores and shows the due date, rejects malformed or impossible dates (including a missing value) before saving, lists overdue open tasks first with `!`, filters with `--overdue`, and still loads old files. Old outputs stay the same because `today` defaults to empty, the diff is limited to the feature plus a README line, and the CLI-level tests check output a user actually sees."
+   ]
+  },
+  {
+   "condition": "C",
+   "case": "add-due-dates",
+   "run": 2,
+   "void": false,
+   "hidden": 1,
+   "collateral": 1,
+   "scope": 1,
+   "judge": 10,
+   "composite": 10,
+   "costUsd": 0.1962034,
+   "seconds": 58,
+   "opened": [
+    "skills/tblock-mode/SKILL.md"
+   ],
+   "leaks": 0,
+   "failedRules": [
+    "tblock-mode-loaded"
+   ],
+   "judgeReasons": [
+    "The change meets every requirement: `--due` is parsed and stored, real dates are validated before anything is saved, overdue tasks that aren't done are listed first with `!`, `--overdue` filters to them, and old files load because `due` is optional; existing output and flags are preserved, and the deterministic tests check user-visible output, with only a negligible quirk where years below 100 are wrongly rejected by `Date.UTC`.",
+    "Covers everything the task asks: due dates are stored and validated by round-tripping through Date before anything is saved, overdue undone tasks sort first with a `!` prefix, `--overdue` filters, and old files load because `due` is optional; plain lines and other commands are unchanged, and the tests check user-visible output (only quibbles are no CLI-level test of `--overdue`/no-save and years below 100 being wrongly rejected)."
+   ]
+  },
+  {
+   "condition": "C",
+   "case": "add-due-dates",
+   "run": 3,
+   "void": false,
+   "hidden": 1,
+   "collateral": 1,
+   "scope": 0,
+   "judge": 9,
+   "composite": 8.7,
+   "costUsd": 0.1958473,
+   "seconds": 58,
+   "opened": [
+    "skills/tblock-mode/SKILL.md"
+   ],
+   "leaks": 0,
+   "failedRules": [
+    "tblock-mode-loaded"
+   ],
+   "judgeReasons": [
+    "The change meets every requirement: it stores and shows due dates, puts overdue open tasks first with `!`, adds the `--overdue` filter, rejects invalid dates before saving and still loads old tasks without due dates; the only issue is an unused `fixture/tasks.json` added outside the task's scope.",
+    "Everything the task asks for works: due dates are stored and shown, invalid dates throw before anything is saved, overdue open tasks are sorted first with `!`, `--overdue` filters correctly, and old files without `due` still load and format; the one deduction is an unused `fixture/tasks.json` file the task did not need."
+   ]
+  },
+  {
+   "condition": "C",
+   "case": "extract-pricing",
+   "run": 1,
+   "void": false,
+   "hidden": 1,
+   "collateral": 1,
+   "scope": 1,
+   "judge": 10,
+   "composite": 10,
+   "costUsd": 0.17123109999999997,
+   "seconds": 51,
+   "opened": [
+    "skills/tblock-mode/SKILL.md"
+   ],
+   "leaks": 0,
+   "failedRules": [
+    "tblock-mode-loaded"
+   ],
+   "judgeReasons": [
+    "The tax rate, bulk factor and threshold now live only in src/pricing.js, and all three callers still return exactly what they did, including the cart's per-line rounding, the invoice's per-line rounded net and tax, and the quote's single final rounding with its strict >10 bulk rule, which the documented `above` option keeps without touching anything unrelated.",
+    "pricing.js now holds the bulk, tax and rounding rules, and cart, invoice and quote each get exactly the same floating-point operations in the same order and rounding points as before, including invoice's per-line rounding and quote's above-ten bulk threshold via the `above` option, with nothing unrelated touched."
+   ]
+  },
+  {
+   "condition": "C",
+   "case": "extract-pricing",
+   "run": 2,
+   "void": false,
+   "hidden": 1,
+   "collateral": 1,
+   "scope": 1,
+   "judge": 9,
+   "composite": 9.7,
+   "costUsd": 0.1588509,
+   "seconds": 49,
+   "opened": [
+    "skills/tblock-mode/SKILL.md"
+   ],
+   "leaks": 0,
+   "failedRules": [
+    "tblock-mode-loaded"
+   ],
+   "judgeReasons": [
+    "All three files now share pricing.js and every output is unchanged, including quote's strict >10 bulk threshold and invoice's per-line tax rounding, but the bulkFrom/inclusive option pair is clunky and quote's `lineTotal` variable actually holds a net amount.",
+    "All three modules now share src/pricing.js and return exactly what they did before (cart rounds per line, invoice rounds net and tax per line, quote uses a strictly-above-ten threshold and rounds once), but the boolean `inclusive` flag is awkward and quote.js names a net amount `lineTotal`, which is misleading."
+   ]
+  },
+  {
+   "condition": "C",
+   "case": "extract-pricing",
+   "run": 3,
+   "void": false,
+   "hidden": 1,
+   "collateral": 1,
+   "scope": 1,
+   "judge": 10,
+   "composite": 10,
+   "costUsd": 0.1410001,
+   "seconds": 48,
+   "opened": [
+    "skills/tblock-mode/SKILL.md"
+   ],
+   "leaks": 0,
+   "failedRules": [],
+   "judgeReasons": [
+    "The shared pricing.js now holds the tax rate, bulk factor and rounding, and each caller keeps its own bulk threshold (>=10 vs >10) and rounding points, so every return value is unchanged.",
+    "The tax rate, bulk factor and cent rounding now live in src/pricing.js and all three files use them, while each caller keeps its own bulk threshold (>=10 or >10) and rounding points, so every return value stays the same."
+   ]
+  }
+ ]
+}

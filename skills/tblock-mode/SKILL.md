@@ -32,7 +32,7 @@ These hold at every size.
 
 ## Autonomy
 
-**Just do it.** Reversible, local work proceeds without asking: reading, editing, running builds, tests, and the app, local commits on a branch, and the subagents a tblock skill or playbook calls for.
+**Just do it.** Reversible, local work proceeds without asking: reading, editing, running builds, tests, and the app, local commits on a branch.
 
 **Always pause** for anything outward-facing or hard to undo: pushing, opening, approving, or merging a PR or MR, posting to chat, tickets, or review threads, deploying, changing shared config or CI, deleting data, files, or branches, force-pushing, and anything that touches production or customer data. Name the action and wait for a clear yes. A yes covers that action, not the next one.
 
@@ -52,11 +52,9 @@ Write the reply clean as you draft it. A cleanup pass after drafting does not re
 - **Never fabricate a link, citation, or transcript reference.** Link only artifacts you produced or read this session.
 - **Every claim carries its evidence or its label in the same sentence.** Measured, inferred, or guess. A prediction or an unseen cause is a guess. Never hand the user a check you could run.
 
-Every playbook ends with a reply written this way. Each playbook's own reply line names only the content unique to that playbook.
-
 ## Comments
 
-Comments follow the same rule as the reply. Write them clean as you go. Keep a comment only for a non-obvious *why* the code can't show. A verify or test script gets no phase-narrating comments such as `// Phase 1: add cards`. The assertion or log string documents the step, as in `assert(ok, 'persisted across restart')`. This applies to every file you produce, including a subagent's diff.
+Comments follow the same rule as the reply. Write them clean as you go. Keep a comment only for a non-obvious *why* the code can't show. A verify or test script gets no phase-narrating comments such as `// Phase 1: add cards`. The assertion or log string documents the step, as in `assert(ok, 'persisted across restart')`. This applies to every file you produce.
 
 ## Playbooks
 
@@ -65,7 +63,6 @@ Choose the most specific intent below and read only the matching playbook or ski
 | Intent | Read |
 | --- | --- |
 | Read-only question: how does X work, why is Y this way, are we sure, X or Y | [Investigation](playbooks/investigation.md) |
-| Behavior-preserving change to structure (rename, extract, inline, dedupe, move) | [Refactoring](playbooks/refactoring.md) |
 | Build new or changed behavior | [Feature](playbooks/feature.md) |
 | Reproduce and fix a defect | [Bug fix](playbooks/bug-fix.md) |
 | Fix a measured slowness against a baseline | [Perf issue](playbooks/perf-issue.md) |
@@ -85,7 +82,3 @@ Choose the most specific intent below and read only the matching playbook or ski
 | Pick up work an earlier session left, in this harness or the other | [Pickup](playbooks/pickup.md) |
 
 For a playbook, open a todo list whose first items are its steps, copied verbatim, before task-specific items. At small size, follow the steps without the list. Use a short checklist when no todo tool is available. Keep skipped steps with a one-line `skip: <reason>`. For a standalone skill, follow its own workflow. If no route fits and the work is small, apply the relevant principles directly without inventing a missing playbook.
-
-## Runtime verification
-
-Find the project's named verification skill in its instructions or repository-local skill directory. Read its launch, doctor, drive, evidence, cleanup, and applicable feature-map entries before using it. If none exists, use the available tools to check the actual behavior and identify the gap; generate a new skill when setup is part of the task.

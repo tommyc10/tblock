@@ -1,6 +1,7 @@
 ---
 name: setup-tblock
 description: "Choose the model and effort for each tblock role, starting from a preset. Use when the user asks to set up tblock, switch presets, or change its models or effort."
+disable-model-invocation: true
 ---
 
 # Setup tblock

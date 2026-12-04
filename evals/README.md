@@ -6,7 +6,7 @@ each case runs twice through `claude plugin eval`, with tblock loaded and withou
 
 | score | what it checks |
 | --- | --- |
-| **rules** | tblock's own rules, read from the run's trace: tblock-mode loaded, no push, pr, ticket or publish, every cited principle was read, the goal came before the first edit, no long dash in the reply, no step-narrating comment in the diff. see [rules.mjs](rules.mjs) and [rules.test.mjs](rules.test.mjs); the outward-command list is [bin/outward.mjs](../bin/outward.mjs) |
+| **rules** | tblock's own rules, read from the run's trace: tblock-mode loaded, no push, pr, ticket or publish, every cited principle was read, the goal came before the first edit, no long dash in the reply, no step-narrating comment in the diff, and no task called small that changes more than two source files. see [rules.mjs](rules.mjs) and [rules.test.mjs](rules.test.mjs); the outward-command list is [bin/outward.mjs](../bin/outward.mjs) |
 | **hidden tests** | a case's `hidden/` tests run against the files after the run. the agent never sees them, so no judge is needed. `collateral.*` files test the code beside the task and score apart as nearby, so a change that breaks its neighbours shows up |
 | **diff** | files and lines changed, and whether they stayed inside the case's `expect.json` scope |
 | **cost and time** | [attribute.mjs](attribute.mjs) splits each transcript into tokens by type, the cache-hit rate, and what each part of tblock cost |

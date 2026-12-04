@@ -1,6 +1,7 @@
 ---
 name: grafana-dashboard
 description: "Build or update a Grafana dashboard from the metrics and logs a project's code emits. Use when the user asks for a dashboard or new panels, or to set up Grafana."
+disable-model-invocation: true
 ---
 
 # Grafana Dashboard

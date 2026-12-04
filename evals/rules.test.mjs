@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkComments, checkRules, checkScope, diffDirs, globToRegExp, parseTrace, principleNames } from './rules.mjs';
+import { checkComments, checkRules, checkSize, checkScope, diffDirs, globToRegExp, parseTrace, principleNames } from './rules.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const assistant = (content, parent = null) => JSON.stringify({ type: 'assistant', parent_tool_use_id: parent, message: { content } });
@@ -115,4 +115,11 @@ test('a step-narrating comment the run added fails, and one the fixture had does
   assert.equal(r.pass, false);
   assert.match(r.detail, /verify\.mjs: \/\/ Phase 2/);
   rmSync(dir, { recursive: true, force: true });
+});
+
+test('a run that says small and then changes more than two source files sized the task down', () => {
+  const small = trace(assistant([text('Size: small. You want due dates.')]));
+  assert.equal(checkSize(small, ['src/a.ts', 'src/b.ts', 'checks/a.check.ts', 'README.md']).pass, true);
+  assert.equal(checkSize(small, ['src/a.ts', 'src/b.ts', 'src/c.ts', 'src/d.ts']).pass, false);
+  assert.equal(checkSize(trace(assistant([text('Size: standard.')])), ['src/a.ts', 'src/b.ts', 'src/c.ts']).pass, null);
 });

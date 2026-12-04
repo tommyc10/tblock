@@ -139,7 +139,6 @@ routed by [tblock-mode](skills/tblock-mode/SKILL.md).
 | [investigation](skills/tblock-mode/playbooks/investigation.md) | read-only questions: how, why, are we sure, x or y |
 | [feature](skills/tblock-mode/playbooks/feature.md) | new or changed behaviour, built from a named data shape |
 | [bug fix](skills/tblock-mode/playbooks/bug-fix.md) | reproduce, find the root cause, fix, prove |
-| [refactoring](skills/tblock-mode/playbooks/refactoring.md) | structure changes, behaviour doesn't |
 | [perf issue](skills/tblock-mode/playbooks/perf-issue.md) · [hillclimb](skills/tblock-mode/playbooks/hillclimb.md) | measured speedups, one-off or iterative |
 | [ui-ux](skills/tblock-mode/playbooks/ui-ux.md) | ui work, every state proved in the browser, then a ui council review |
 | [visual parity](skills/tblock-mode/playbooks/visual-parity.md) | a restyle proved pixel-identical by image diff |

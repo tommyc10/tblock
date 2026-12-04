@@ -1,6 +1,7 @@
 ---
 name: tblock-help
 description: "Answer questions about tblock: setup, presets, the CLI, and which skill to use. Use when the user asks how to use tblock, or a tblock run went wrong."
+disable-model-invocation: true
 ---
 
 # tblock help
@@ -131,7 +132,7 @@ Close calls:
 Playbooks are step lists inside tblock-mode, not skills, so they have no slash command. Describing the task picks one, and these phrases name one directly:
 
 - "how does X work", "why is Y like this", "are we sure" run Investigation.
-- A symptom with a repro runs Bug fix. "without changing behavior" runs Refactoring. A number that's too slow runs Perf issue; "keep improving <metric>" runs Hillclimb.
+- A symptom with a repro runs Bug fix. A number that's too slow runs Perf issue; "keep improving <metric>" runs Hillclimb.
 - "open an MR" or "open a PR" runs Opening an MR. It asks before pushing and before opening.
 - "punch it" with an idea or a ticket runs Punch it. It drafts the ticket, asks once, then builds, checks the branch against the ticket, opens the MR, and babysits it to merge-ready. It never merges. "punch it from the 20 Nov notes" first drafts tickets from the meeting and asks which to create and which to punch. "punch it #12 #14 #15" runs several tickets at once: it sorts out which can run side by side, asks once for all of them, builds each in its own worktree under `.claude/worktrees/`, and opens one MR per ticket. A single "punch it" also works in its own worktree, so several sessions can each punch a ticket in one repo at once. "punch it #42 done" after the merge drafts the closing comment and follow-ups, and removes the ticket's worktree.
 - "babysit this", "get it green", "address the review comments", or "check on PR X" runs Babysit. It asks once before pushing fixes or replying to threads, and stops at merge-ready; merging stays yours.

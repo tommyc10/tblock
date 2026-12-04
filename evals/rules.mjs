@@ -120,6 +120,15 @@ export function diffDirs(before, after) {
   return { changed, added, removed };
 }
 
+// tblock-mode's size table: small is a change to one or two files. A run that calls itself small and then
+// changes more source files than that sized the task down. Test files and notes don't count toward the size.
+export function checkSize(trace, changed) {
+  const said = trace.texts.filter((t) => t.main).map((t) => t.text.match(/\bSize:\s*\**\s*(small|standard|deep)\b/i)?.[1]?.toLowerCase()).find(Boolean);
+  const source = changed.filter((f) => !/(^|\/)(checks?|tests?|__tests__)\/|\.(check|test|spec)\.[a-z]+$|\.md$|(^|\/)\./.test(f));
+  const applies = said === 'small';
+  return { name: 'size-fits-the-diff', pass: applies ? source.length <= 2 : null, detail: said ? `said ${said}, changed ${source.length} source file(s)` : 'stated no size' };
+}
+
 // tblock-mode's Comments rule: a script gets no comment that narrates its steps, such as `// Phase 1: add cards`.
 // Reads only lines the run added, so a fixture's own comments never count against it.
 const NARRATION = /(?:\/\/|#|\/\*|<!--)\s*(?:phase|step|stage|part)\s*\d+\b/i;
