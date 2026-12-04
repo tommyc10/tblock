@@ -826,3 +826,15 @@ test('doctor warns when tblock is in Copilot but the roles file has no Copilot s
   writeFileSync(join(without.home, '.tblock', 'roles.md'), roles);
   assert.ok(!find(doctorJson(without.cli), 'Roles').some((c) => /no Copilot section/.test(c.detail)), 'no warning without tblock in Copilot');
 });
+
+test('docs/cli.md documents every command tblock help lists, and a typo suggests the nearest one', () => {
+  const home = mkdtempSync(join(tmpdir(), 'tblock-help-'));
+  const env = { HOME: home, USERPROFILE: home, PATH: process.env.PATH, NO_COLOR: '1' };
+  const help = spawnSync(process.execPath, [CLI, 'help'], { env, encoding: 'utf8' }).stdout;
+  const commands = [...new Set([...help.matchAll(/^\s+tblock ([a-z-]+)/gm)].map((m) => m[1]))];
+  assert.ok(commands.length >= 10, `read ${commands.length} commands from tblock help`);
+  const docs = readFileSync(join(PLUGIN, 'docs', 'cli.md'), 'utf8');
+  assert.deepEqual(commands.filter((c) => !docs.includes(`\`tblock ${c}`)), [], 'add a section to docs/cli.md');
+  const typo = spawnSync(process.execPath, [CLI, 'statusine'], { env, encoding: 'utf8' });
+  assert.match(typo.stderr + typo.stdout, /Did you mean tblock statusline\?/);
+});

@@ -120,6 +120,18 @@ export function diffDirs(before, after) {
   return { changed, added, removed };
 }
 
+// tblock-mode's Comments rule: a script gets no comment that narrates its steps, such as `// Phase 1: add cards`.
+// Reads only lines the run added, so a fixture's own comments never count against it.
+const NARRATION = /(?:\/\/|#|\/\*|<!--)\s*(?:phase|step|stage|part)\s*\d+\b/i;
+export function checkComments(before, after, changed) {
+  const added = [];
+  for (const f of changed) {
+    const had = new Set(linesOf(join(before, f)));
+    for (const line of linesOf(join(after, f))) if (!had.has(line) && NARRATION.test(line)) added.push(`${f}: ${line.trim()}`);
+  }
+  return { name: 'no-step-narrating-comments', pass: added.length === 0, detail: added.length ? added.slice(0, 3).join(' | ') : 'none added' };
+}
+
 export function globToRegExp(glob) {
   let re = '';
   for (let i = 0; i < glob.length; i += 1) {

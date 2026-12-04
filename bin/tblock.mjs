@@ -953,6 +953,8 @@ const COMMANDS = [
   ]],
 ];
 
+const COMMAND_NAMES = [...new Set(COMMANDS.flatMap(([, list]) => list.map(([c]) => c.split(' ')[0])))];
+
 const FLAGS = [
   ['--json', 'output a script or agent can read'],
   ['--harness=<name>', 'claude-code or copilot: the section of the roles file to read or write'],
@@ -1107,7 +1109,7 @@ try {
   } else if (command === 'handoff') {
     process.stdout.write(handoff({ json, flags: args.slice(1), cwd: process.cwd(), ...homes }));
   } else {
-    const guess = nearest(command, ['help', 'doctor', 'watch', 'roles', 'models', 'tiers', 'preset', 'always-on', 'dashboard', 'notes', 'splash', 'command', 'log', 'handoff', 'usage', 'statusline']);
+    const guess = nearest(command, ['help', ...COMMAND_NAMES]);
     throw new Error(`unknown command "${args.join(' ')}".${guess ? ` Did you mean tblock ${guess}?` : ''} Run tblock help to see the commands.`);
   }
 } catch (error) {

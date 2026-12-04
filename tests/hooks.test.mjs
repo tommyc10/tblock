@@ -74,7 +74,7 @@ test('a tblock skill run by its slash command gets the roles, so it never reads 
   assert.match(promptSubmit({ prompt: '/tblock-mode go' }, null, 'claude-code').hookSpecificOutput.additionalContext, /no roles for this harness/);
 });
 
-test('an unreadable roles file still lets always-on start the mode', { skip: process.platform === 'win32' && 'chmod does not block reads on Windows' }, () => {
+test('an unreadable roles file still lets always-on start the mode', { skip: (process.platform === 'win32' && 'chmod does not block reads on Windows') || (process.getuid?.() === 0 && 'root reads a file whatever its mode') }, () => {
   const home = mkdtempSync(join(tmpdir(), 'tblock-unreadable-'));
   mkdirSync(join(home, '.tblock'));
   writeFileSync(join(home, '.tblock', 'roles.md'), '## copilot\ncode: gpt-6-luna\n');

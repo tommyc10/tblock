@@ -7,7 +7,7 @@ import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { checkRules, checkScope, diffDirs, parseTrace, principleNames, runHidden } from './rules.mjs';
+import { checkComments, checkRules, checkScope, diffDirs, parseTrace, principleNames, runHidden } from './rules.mjs';
 import { alwaysOnSizes, attributeSession, median } from './attribute.mjs';
 import { loadPrices } from '../bin/usage.mjs';
 
@@ -101,6 +101,7 @@ for (const c of result.cases) {
         const diff = diffDirs(join(caseDir, 'fixture'), cwd);
         row.diff = { files: diff.changed.length, added: diff.added, removed: diff.removed };
         if (expect.touch) row.checks.push(checkScope(diff.changed, expect.touch));
+        if (arm === 'with') row.checks.push(checkComments(join(caseDir, 'fixture'), cwd, diff.changed));
         if (existsSync(join(caseDir, 'hidden'))) {
           const modules = join(root, '.eval-deps', c.name, 'node_modules');
           for (const collateral of [false, true]) row.checks.push(runHidden(join(caseDir, 'hidden'), cwd, { collateral, modules, args: expect.hiddenArgs }));

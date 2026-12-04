@@ -84,8 +84,6 @@ Choose the most specific intent below and read only the matching playbook or ski
 | Stop cleanly and leave a checkpoint another session can resume | [Pause](playbooks/pause.md) |
 | Pick up work an earlier session left, in this harness or the other | [Pickup](playbooks/pickup.md) |
 
-The user invokes [sharpen](../sharpen/SKILL.md), [in-your-own-words](../in-your-own-words/SKILL.md), and [bro](../bro/SKILL.md) by name. Don't route to them.
-
 For a playbook, open a todo list whose first items are its steps, copied verbatim, before task-specific items. At small size, follow the steps without the list. Use a short checklist when no todo tool is available. Keep skipped steps with a one-line `skip: <reason>`. For a standalone skill, follow its own workflow. If no route fits and the work is small, apply the relevant principles directly without inventing a missing playbook.
 
 ## Runtime verification

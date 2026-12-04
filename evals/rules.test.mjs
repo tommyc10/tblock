@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkRules, checkScope, diffDirs, globToRegExp, parseTrace, principleNames } from './rules.mjs';
+import { checkComments, checkRules, checkScope, diffDirs, globToRegExp, parseTrace, principleNames } from './rules.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const assistant = (content, parent = null) => JSON.stringify({ type: 'assistant', parent_tool_use_id: parent, message: { content } });
@@ -101,4 +101,18 @@ test('scope globs', () => {
 test('every routed principle has a name to look for', () => {
   assert.ok(principles.size >= 24);
   assert.ok(principles.get('principle-sequence-verifiable-units').has('Sequence Verifiable Units'));
+});
+
+test('a step-narrating comment the run added fails, and one the fixture had does not', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tblock-comments-'));
+  const [a, b] = [join(dir, 'a'), join(dir, 'b')];
+  for (const d of [a, b]) mkdirSync(d);
+  writeFileSync(join(a, 'x.js'), '// Step 1: old fixture comment\nconst x = 1;\n');
+  writeFileSync(join(b, 'x.js'), '// Step 1: old fixture comment\nconst x = 1;\n// keep the cache warm across retries\n');
+  assert.equal(checkComments(a, b, ['x.js']).pass, true);
+  writeFileSync(join(b, 'verify.mjs'), "// Phase 2: add cards\nassert(ok, 'persisted across restart');\n");
+  const r = checkComments(a, b, ['x.js', 'verify.mjs']);
+  assert.equal(r.pass, false);
+  assert.match(r.detail, /verify\.mjs: \/\/ Phase 2/);
+  rmSync(dir, { recursive: true, force: true });
 });
